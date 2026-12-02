@@ -4,7 +4,7 @@
 **Scope:** What the **landing page** (the main PG Page a signed-in user sees) must *do*. Visual design, tokens, and layout live in the mockups and the agent briefs in [briefs/](briefs/00-README.md); this file is about behavior only.
 
 **In scope:** everything a user can see or trigger from the landing page itself, including the *entry points* to other screens.
-**Out of scope (separate specs):** the full New/Edit Task window and its subphase editor ([task-window-functionality.md](task-window-functionality.md)), the Guided Day Planning page and its scripts, the Advertiser interface site, and sign-up/sign-in screens. Where the landing page opens one of these, this spec only defines *how it opens it and what it pre-fills*.
+**Out of scope (separate specs):** the full New/Edit Task window and its subphase editor ([task-window-functionality.md](task-window-functionality.md)), the Guided Day Planning page and its scripts ([guided-day-planning-functionality.md](guided-day-planning-functionality.md)), the Advertiser interface site, and sign-up/sign-in screens. Where the landing page opens one of these, this spec only defines *how it opens it and what it pre-fills*.
 
 Requirement IDs (`LP-x.y`) are for reference in briefs, PRs, and tests.
 
@@ -31,7 +31,7 @@ Task interactions (§6) apply wherever a task appears: on the time representatio
 - **LP-2.1 Page name.** A text box sits above the "PG Page" title where the user types a custom name for this PG Page. The name persists and is reused anywhere the page name is shown (e.g. footer).
 - **LP-2.2 New PG Page.** The "New PG Page" button creates a new, empty PG Page instance. The user can name it via the page-name text box (LP-2.1).
 - **LP-2.3 Your PG Pages switcher.** A "Your PG Pages" dropdown lists every PG Page the user owns. Selecting one switches the whole landing page to that instance. Each PG Page has its own tasks, goals, themes, folders, birthdays, and reset time.
-- **LP-2.4 Guided Day Planning.** A "Guided Day Planning" button at the top of the page navigates to the Guided Day Planning (AI planner) page. *(That page is out of scope here.)*
+- **LP-2.4 Guided Day Planning.** A "Guided Day Planning" button at the top of the page navigates to the Guided Day Planning (AI planner) page. *(That page is specified in [guided-day-planning-functionality.md](guided-day-planning-functionality.md).)*
 - **LP-2.5 Auth gate (flagged).** Sign-in is controlled by the `VITE_AUTH_ENABLED` feature flag (`flags.authEnabled` in `src/config/flags.ts`; see `.env.example`).
   - **On:** the landing page is only reachable when signed in. Signed-out visitors are sent to sign in.
   - **Off (default):** no sign-in. The landing page loads directly and data stays local-only, as PROJECT_BRIEF §5 describes.
