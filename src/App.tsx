@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { AuthGate } from './features/auth'
+import { LocalSaveGate } from './features/local-save/LocalSaveGate'
 import { PageStack } from './features/page-stack/PageStack'
 import { TaskWindowHost } from './features/task-window/TaskWindowHost'
 
@@ -34,8 +35,10 @@ function App() {
 
   return (
     <AuthGate>
-      <PageStack />
-      <TaskWindowHost />
+      <LocalSaveGate>
+        <PageStack />
+        <TaskWindowHost />
+      </LocalSaveGate>
     </AuthGate>
   )
 }
