@@ -24,7 +24,7 @@ type PGPageState = pages.PageCollection & {
    */
   galleryAds: Ad[]
   categories: Record<CategoryId, Category>
-  /** LP-3.7 "Show 24 hours". Store-only: resets on reload in this phase. */
+  /** LP-3.7 "Show 24 hours". Saved per browser (LS-5.1). */
   showFullDay: boolean
   setShowFullDay: (showFullDay: boolean) => void
   toggleGoal: (goalId: string) => void
@@ -64,7 +64,7 @@ type PGPageState = pages.PageCollection & {
   createInstance: (taskId: string, start: string, end: string, now?: Date) => void
   /**
    * Swaps the ad in gallery slot `slot` for one from the pool not already on
-   * the wall (LP-8.2). In memory only for now; LP-8.2 saves it per user.
+   * the wall (LP-8.2). Saved until the weekly rotation (LS-5.2).
    */
   changeGalleryAd: (slot: number) => void
   /** LP-2.1: names the active page. */
@@ -88,7 +88,7 @@ export type TaskWindowRequest =
 
 export type InstanceDialogRequest = { taskId: string; view: 'create' | 'list' }
 
-// Static UI phase: the page always comes from mock data (README rule 1).
+// Starts from mock data; local save (store/localSave.ts) replaces it with the user's saved pages on start.
 export const usePGPageStore = create<PGPageState>()((set) => {
   /** Runs a page reducer on the active page only. */
   const onActive = (update: (page: PGPage) => PGPage) =>
@@ -146,7 +146,7 @@ export const usePGPageStore = create<PGPageState>()((set) => {
     deleteGoal: (goalId) => onActive((p) => taskSave.deleteGoal(p, goalId)),
     createInstance: (taskId, start, end, now = new Date()) =>
       onActive((p) => taskSave.createInstance(p, taskId, start, end, { now })),
-    // TODO(LP-8.2): save the swap per user once persistence exists.
+    // Saved by local save until the weekly rotation (LS-5.2).
     changeGalleryAd: (slot) => set((s) => ({ galleryAds: changeWallAd(s.adPool, s.galleryAds, slot) })),
     renamePage: (name) => onActive((p) => pages.renamePage(p, name)),
     createPage: () => set((s) => pages.addEmptyPage(s, crypto.randomUUID())),
