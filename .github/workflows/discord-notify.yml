@@ -1,0 +1,78 @@
+name: Discord repo feed
+
+# Posts a message to the team's Discord channel whenever main is updated
+# (direct pushes and merged pull requests).
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    name: Notify Discord
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Send update to Discord
+        env:
+          # Set in GitHub: Settings → Secrets and variables → Actions → New repository secret
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          # Event data goes through env vars (never inlined into the script) so
+          # commit messages can't inject shell commands.
+          COMMITS: ${{ toJson(github.event.commits) }}
+          PUSHER: ${{ github.event.pusher.name }}
+          REPO: ${{ github.repository }}
+          COMPARE_URL: ${{ github.event.compare }}
+          HEAD_SHA: ${{ github.sha }}
+          FORCED: ${{ github.event.forced }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK_URL" ]; then
+            echo "::warning::DISCORD_WEBHOOK_URL secret is not set; skipping Discord notification."
+            exit 0
+          fi
+
+          count=$(echo "$COMMITS" | jq 'length')
+
+          # One line per commit: [`abc1234`](url) first line of message — author
+          # Discord caps embed descriptions at 4096 chars, so show at most 10 commits.
+          lines=$(echo "$COMMITS" | jq -r '
+            .[-10:] | reverse | .[] |
+            "[`\(.id[0:7])`](\(.url)) \(.message | split("\n")[0] | .[0:100]) — \(.author.name)"
+          ')
+          if [ "$count" -gt 10 ]; then
+            lines="$lines"$'\n'"…and $((count - 10)) more"
+          fi
+          if [ "$count" -eq 0 ]; then
+            lines="No new commits (branch was reset to \`${HEAD_SHA:0:7}\`)."
+          fi
+
+          title="📦 main updated — $count new commit$([ "$count" = 1 ] || echo s)"
+          if [ "$FORCED" = "true" ]; then
+            title="⚠️ main force-pushed — $count commit$([ "$count" = 1 ] || echo s)"
+          fi
+
+          payload=$(jq -n \
+            --arg title "$title" \
+            --arg url "$COMPARE_URL" \
+            --arg desc "$lines" \
+            --arg repo "$REPO" \
+            --arg pusher "$PUSHER" \
+            '{
+              username: "GitHub",
+              embeds: [{
+                title: $title,
+                url: $url,
+                description: $desc,
+                color: 5814783,
+                footer: { text: "\($repo) · pushed by \($pusher)" },
+                timestamp: (now | todate)
+              }]
+            }')
+
+          curl --fail-with-body -sS -X POST \
+            -H "Content-Type: application/json" \
+            -d "$payload" \
+            "$DISCORD_WEBHOOK_URL"
