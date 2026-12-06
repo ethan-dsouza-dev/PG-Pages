@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createMockPage } from '../../data/mock/pgPage'
@@ -109,6 +109,20 @@ describe('PG Page name and switching', () => {
 
     await user.keyboard('{Enter}')
     await user.keyboard('{ArrowUp}{Enter}')
+    expect(nameBox()).toHaveValue("Jake's First")
+  })
+
+  it('LP-2.3: a blur without a related target does not close the list before a page click', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(screen.getByRole('button', { name: 'New PG Page' }))
+    await user.click(switcher())
+
+    const option = within(pageList()).getByRole('button', { name: "Jake's First" })
+    fireEvent.blur(within(pageList()).getByRole('button', { name: 'Untitled' }), { relatedTarget: null })
+    expect(switcher()).toHaveAttribute('aria-expanded', 'true')
+
+    await user.click(option)
     expect(nameBox()).toHaveValue("Jake's First")
   })
 })
