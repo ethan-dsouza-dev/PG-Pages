@@ -76,3 +76,15 @@ export default defineConfig([
 ])
 
 ```
+
+## Deploying to Vercel
+
+`vercel.json` holds the build settings and security headers. The plan for accounts and sync is in [specs/backend-functionality.md](specs/backend-functionality.md).
+
+1. In Vercel, import this repository. The build settings are read from `vercel.json`.
+2. Under Project Settings → Environment Variables, check that **Enable access to System Environment Variables** is on. The build check needs `VERCEL_ENV` to recognise a live build.
+3. Add `VITE_AUTH_ENABLED` = `true` for **Production** only.
+
+Pushes to other branches get a preview link with sign-in off. **Production builds fail on purpose** until real sign-in is built, so the test sign-in can't go live.
+
+To check a build under the live site's security headers: `npm run build`, then `npm run preview`.
