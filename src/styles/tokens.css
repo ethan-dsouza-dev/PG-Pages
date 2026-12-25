@@ -214,7 +214,7 @@
   /* Gap between stacked sections (the page showing through). */
   --spacing-section-gap: 3rem;
   /* Height of the gallery's black ceiling and floor bands. */
-  --spacing-gallery-trim: 7.5rem;
+  --spacing-gallery-trim: 2.5rem;
 }
 
 /* ---------- Tier 3: component ---------- */
