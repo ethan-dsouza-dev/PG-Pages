@@ -20,7 +20,7 @@ Requirement IDs (`LP-x.y`) are for reference in briefs, PRs, and tests.
 | 4 | Day actions: Reset Day, Change Reset Time | §5 |
 | 5 | Ad gallery (paintings/posters) | §8 |
 | 6 | Folder directory: Productivity, Self-Care, Leisure boards | §7 |
-| 7 | Footer: Customize, Advertise on our Pages! | §9 |
+| 7 | Footer: the header's links and Pidgey bubbles, Customize, Advertise on our Pages! | §9 |
 
 Task interactions (§6) apply wherever a task appears: on the time representation and in the folder directory.
 
@@ -206,6 +206,7 @@ The design goal is **short scrolls and more quick clicks**, not long scrolling.
 - **LP-9.1 Customize.** Opens the customization controls (§10).
 - **LP-9.2 Advertise on our Pages!** A button below "Customize" that sends advertisers to the separate Advertiser interface site.
 - **LP-9.3** The footer shows the current PG Page's name (LP-2.1).
+- **LP-9.4** The footer repeats the header's links and Pidgey's help bubbles (§2).
 
 ---
 

@@ -1,13 +1,13 @@
 import type { CSSProperties } from 'react'
-import beak from '../../assets/header/pidgey-beak.svg'
-import body from '../../assets/header/pidgey-body.svg'
-import bread from '../../assets/header/bread.svg'
-import feet from '../../assets/header/pidgey-feet.svg'
-import head from '../../assets/header/pidgey-head.svg'
-import tail from '../../assets/header/pidgey-tail.svg'
-import wing from '../../assets/header/pidgey-wing.svg'
+import beak from '../../assets/banner/pidgey-beak.svg'
+import body from '../../assets/banner/pidgey-body.svg'
+import bread from '../../assets/banner/bread.svg'
+import feet from '../../assets/banner/pidgey-feet.svg'
+import head from '../../assets/banner/pidgey-head.svg'
+import tail from '../../assets/banner/pidgey-tail.svg'
+import wing from '../../assets/banner/pidgey-wing.svg'
 import { cx } from '../../ui'
-import { u } from './headerUnits'
+import { u } from './bannerUnits'
 
 /** Back to front. `box` places the part in Pidgey's frame; `bleed` lets its outline spill past the box. */
 const PARTS = [

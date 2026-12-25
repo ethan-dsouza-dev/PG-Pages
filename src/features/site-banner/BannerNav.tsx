@@ -1,7 +1,7 @@
 import { flushSync } from 'react-dom'
 import { usePageCollectionActions } from '../../store/pgPageStore'
 import { TextLink } from '../../ui'
-import { u } from './headerUnits'
+import { u } from './bannerUnits'
 import { PAGE_NAME_INPUT_ID } from './pageNameInput'
 import { PageSwitcher } from './PageSwitcher'
 
@@ -9,7 +9,7 @@ import { PageSwitcher } from './PageSwitcher'
 const upcomingLinks = ['Customize', 'Posters', 'Profile', 'Settings', 'About Us', 'Contact']
 
 /** The banner's links: two rows that fill column by column, or two columns on narrow screens. */
-export function HeaderNav() {
+export function BannerNav({ label, pageListOpens }: { label: string; pageListOpens: 'down' | 'up' }) {
   const { createPage } = usePageCollectionActions()
 
   // LP-2.2: the new page starts as "Untitled"; focus its name so the user can type one.
@@ -23,23 +23,23 @@ export function HeaderNav() {
   }
 
   return (
-    <nav aria-label="Main" className="grow pb-2 font-header">
+    <nav aria-label={label} className="grow pb-2 font-banner">
       <ul
         className="grid grid-cols-2 items-center justify-around justify-items-center gap-x-6 whitespace-nowrap @xl:grid-flow-col @xl:grid-cols-none @xl:grid-rows-2"
         style={{ rowGap: u(65) }}
       >
         <li>
-          <TextLink size="header" onClick={onNewPage}>
+          <TextLink size="banner" onClick={onNewPage}>
             New PG Page
           </TextLink>
         </li>
         <li>
-          <PageSwitcher />
+          <PageSwitcher opens={pageListOpens} />
         </li>
-        {upcomingLinks.map((label) => (
-          <li key={label}>
-            <TextLink size="header" placeholder>
-              {label}
+        {upcomingLinks.map((link) => (
+          <li key={link}>
+            <TextLink size="banner" placeholder>
+              {link}
             </TextLink>
           </li>
         ))}

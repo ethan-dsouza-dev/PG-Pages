@@ -1,27 +1,31 @@
 import { displayName } from '../../domain/pages'
 import { usePageMeta } from '../../store/pgPageStore'
-import { TextLink } from '../../ui'
+import { pageNameStyle, SiteBanner, Wordmark } from '../site-banner'
 
 /**
- * The deep-red band that ends the page (the `contentinfo` landmark, rendered
- * after `<main>`). "Customize" sits top right and the page name (LP-2.1, LP-9.3)
- * bottom right, read from the same page meta as the header so the two never disagree.
+ * The yellow banner that ends the page (the `contentinfo` landmark, rendered
+ * after `<main>`). It repeats the header's links, and shows the page name
+ * (LP-2.1, LP-9.3) as plain text, read from the same page meta so the two never
+ * disagree.
  */
 export function PageFooter() {
   const { name } = usePageMeta()
 
   return (
-    <footer className="bg-surface-footer text-text-on-footer [--color-focus-ring:var(--color-focus-ring-inverse)]">
-      <div className="mx-auto flex h-footer max-w-page flex-col items-end justify-between px-16 py-12">
-        {/* PLACEHOLDER(09): Customize. Boards stay fixed (LP-7.1, OQ-18); what Customize changes is open. */}
-        <TextLink placeholder className="font-display">
-          Customize
-        </TextLink>
-        <p className="max-w-footer-name text-right font-display text-section font-bold">
-          {/* "PG Page" stays together, so the narrow measure breaks after the lead. */}
-          {displayName({ name })} PG{' '}Page
-        </p>
-      </div>
+    <footer className="bg-surface-footer">
+      <SiteBanner
+        navLabel="Footer"
+        pageListOpens="up"
+        pidgeyLabelClassName="text-text-pidgey-on-footer"
+        title={
+          <p className="font-display text-banner-title">
+            <span className="block truncate" style={pageNameStyle}>
+              {displayName({ name })}
+            </span>{' '}
+            <Wordmark />
+          </p>
+        }
+      />
     </footer>
   )
 }

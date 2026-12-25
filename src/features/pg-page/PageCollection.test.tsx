@@ -20,8 +20,9 @@ function renderPage() {
 const nameBox = () => screen.getByRole('textbox', { name: 'Page name' })
 const title = () => screen.getByRole('heading', { level: 1 })
 const footer = () => screen.getByRole('contentinfo')
-const switcher = () => screen.getByRole('button', { name: 'Other PG Pages' })
-const pageList = () => screen.getByRole('list', { name: 'Other PG Pages' })
+const headerNav = () => screen.getByRole('navigation', { name: 'Main' })
+const switcher = () => within(headerNav()).getByRole('button', { name: 'Other PG Pages' })
+const pageList = () => within(headerNav()).getByRole('list', { name: 'Other PG Pages' })
 
 describe('PG Page name and switching', () => {
   beforeEach(() => {
@@ -57,7 +58,7 @@ describe('PG Page name and switching', () => {
     renderPage()
     expect(screen.getAllByRole('button', { name: /^(Clean your room|Read 20 pages)/ }).length).toBeGreaterThan(0)
 
-    await user.click(screen.getByRole('button', { name: 'New PG Page' }))
+    await user.click(within(headerNav()).getByRole('button', { name: 'New PG Page' }))
 
     expect(nameBox()).toHaveValue('Untitled')
     expect(nameBox()).toHaveFocus()
@@ -71,7 +72,7 @@ describe('PG Page name and switching', () => {
   it('LP-2.3: Other PG Pages lists every page and switches the whole page', async () => {
     const user = userEvent.setup()
     renderPage()
-    await user.click(screen.getByRole('button', { name: 'New PG Page' }))
+    await user.click(within(headerNav()).getByRole('button', { name: 'New PG Page' }))
     await user.keyboard('Spring')
 
     expect(switcher()).toHaveAttribute('aria-expanded', 'false')
@@ -94,7 +95,7 @@ describe('PG Page name and switching', () => {
   it('LP-2.3: the list works from the keyboard and Escape closes it', async () => {
     const user = userEvent.setup()
     renderPage()
-    await user.click(screen.getByRole('button', { name: 'New PG Page' }))
+    await user.click(within(headerNav()).getByRole('button', { name: 'New PG Page' }))
 
     switcher().focus()
     await user.keyboard('{Enter}')
@@ -115,7 +116,7 @@ describe('PG Page name and switching', () => {
   it('LP-2.3: a blur without a related target does not close the list before a page click', async () => {
     const user = userEvent.setup()
     renderPage()
-    await user.click(screen.getByRole('button', { name: 'New PG Page' }))
+    await user.click(within(headerNav()).getByRole('button', { name: 'New PG Page' }))
     await user.click(switcher())
 
     const option = within(pageList()).getByRole('button', { name: "Jake's First" })
@@ -124,5 +125,21 @@ describe('PG Page name and switching', () => {
 
     await user.click(option)
     expect(nameBox()).toHaveValue("Jake's First")
+  })
+
+  it('LP-9.4: the footer links create a page, naming it in the header, and switch pages', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    const nav = within(screen.getByRole('navigation', { name: 'Footer' }))
+
+    await user.click(nav.getByRole('button', { name: 'New PG Page' }))
+    expect(nameBox()).toHaveFocus()
+    expect(nameBox()).toHaveValue('Untitled')
+    expect(footer()).toHaveTextContent('Untitled PG Page')
+
+    await user.click(nav.getByRole('button', { name: 'Other PG Pages' }))
+    await user.click(nav.getByRole('button', { name: "Jake's First" }))
+    expect(nameBox()).toHaveValue("Jake's First")
+    expect(footer()).toHaveTextContent("Jake's First PG Page")
   })
 })

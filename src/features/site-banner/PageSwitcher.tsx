@@ -10,7 +10,7 @@ const LABEL = 'Other PG Pages'
  * Page. Choosing one switches the whole page to it. Arrow keys move through
  * the list; Escape, a click outside, or tabbing away closes it.
  */
-export function PageSwitcher() {
+export function PageSwitcher({ opens = 'down' }: { opens?: 'down' | 'up' }) {
   const pages = usePages()
   const { id: activeId } = usePageMeta()
   const { switchPage } = usePageCollectionActions()
@@ -80,7 +80,7 @@ export function PageSwitcher() {
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => setOpen((o) => !o)}
-        className="interactive inline-flex items-baseline gap-1 text-left text-header-nav"
+        className="interactive inline-flex items-baseline gap-1 text-left text-banner-nav"
       >
         <span className="underline decoration-2 underline-offset-4">{LABEL}</span>
         <span aria-hidden="true" className={cx('inline-block text-label transition-transform', open && 'rotate-180')}>
@@ -92,7 +92,10 @@ export function PageSwitcher() {
         id={listId}
         aria-label={LABEL}
         hidden={!open}
-        className="absolute top-full left-0 z-10 mt-2 flex max-h-96 min-w-full flex-col overflow-y-auto rounded-chip border-2 border-border-strong bg-surface-base py-2 shadow-lift"
+        className={cx(
+          'absolute left-0 z-10 flex max-h-96 min-w-full flex-col overflow-y-auto rounded-chip border-2 border-border-strong bg-surface-base py-2 shadow-lift',
+          opens === 'up' ? 'bottom-full mb-2' : 'top-full mt-2',
+        )}
       >
         {pages.map((page) => {
           const current = page.id === activeId

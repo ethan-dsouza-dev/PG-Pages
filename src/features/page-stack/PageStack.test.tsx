@@ -26,7 +26,8 @@ describe('PageStack', () => {
     expect(footer.nextElementSibling).toBeNull()
 
     const headerName = screen.getByRole('heading', { level: 1 }).textContent?.replace(/\s+/g, ' ').trim()
-    expect(within(footer).getByText(/PG\sPage/).textContent?.replace(/\s+/g, ' ')).toBe(headerName)
+    expect(headerName).toBe("Jake's First PG Page")
+    expect(footer).toHaveTextContent(headerName!)
     expect(within(footer).getByRole('button', { name: 'Customize, coming soon' })).toHaveAttribute('aria-disabled', 'true')
   })
 
