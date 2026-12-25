@@ -57,6 +57,31 @@
   to { transform: none; opacity: 1; }
 }
 
+/* The day sheet slides in from the end the new day comes from (LP-3.8). */
+@keyframes day-in-from-top {
+  from { transform: translateY(-100%); }
+  to { transform: none; }
+}
+
+@keyframes day-in-from-bottom {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
+@utility day-slide-down {
+  animation: day-in-from-top 300ms ease-out;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@utility day-slide-up {
+  animation: day-in-from-bottom 300ms ease-out;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 @utility slide-in-right {
   animation: panel-in-from-right 200ms ease-out;
   @media (prefers-reduced-motion: reduce) {

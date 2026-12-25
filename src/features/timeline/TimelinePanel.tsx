@@ -1,124 +1,119 @@
-import { useId, useRef, useState } from 'react'
-import {
-  clampToWindow,
-  getTimelineWindow,
-  getUntimedTasksForDay,
-  getVisibleHours,
-  groupTasksIntoRows,
-  isTimed,
-} from '../../domain/timeline'
-import { formatDayLabel } from '../../domain/timelineFormat'
+import { useRef, useState } from 'react'
+import { deadlineTasks, sheetTasks } from '../../domain/daySheet'
+import { dayFrom, getTimelineWindow, getUntimedTasksForDay } from '../../domain/timeline'
+import { relativeDayName } from '../../domain/timelineFormat'
 import type { Task } from '../../domain/types'
 import {
+  useBoards,
+  useCategories,
   usePageMeta,
   usePGPageActions,
   useScheduledTasks,
-  useShowFullDay,
   useTaskWindowActions,
 } from '../../store/pgPageStore'
-import { AddChip, Panel } from '../../ui'
-import { AllDayPopover } from './AllDayPopover'
-import { DAY_NAMES, type DayIndex } from './layout'
+import { AddChip } from '../../ui'
+import { DaySheet } from './DaySheet'
+import { DeadlinesPanel } from './DeadlinesPanel'
 import { DeleteTaskDialog } from './DeleteTaskDialog'
-import { CurrentTimeText } from './NowIndicator'
-import { DayNav, WeekNav } from './TimelineNav'
-import { TimelineScroller, type TimelineScrollerHandle } from './TimelineScroller'
-import type { OpenPhaseHandler, RequestDeleteHandler } from './types'
+import { SheetHeader } from './SheetHeader'
+import type { TaskHandlers } from './types'
+import { useUndoCheck } from './useUndoCheck'
 
-/** Date label, week/day navigation, the scrollable timeline, and Add Timed Task. */
+/** The time representation (LP-3): the day sheet under its header, Add Timed Task, and Deadlines. */
 export function TimelinePanel() {
   const { timeZone } = usePageMeta()
   const tasks = useScheduledTasks()
-  // The window is anchored when the page loads.
-  // TODO: roll the window over at midnight once real data is wired in.
+  const categories = useCategories()
+  const columns = useBoards().flatMap((b) => categories[b.categoryId] ?? [])
+  // Days are counted from when the page loads.
+  // TODO: roll over at midnight once real data is wired in.
   const [anchor] = useState(() => new Date())
   const window = getTimelineWindow(anchor, timeZone)
-  const [showFullDay, setShowFullDay] = useShowFullDay()
-  const hours = getVisibleHours(window, tasks, showFullDay)
-  // LP-3.11a: All Day and untimed tasks live behind the All Day button, not on the sheet.
-  // Only tasks inside the three visible days get a row, so far-off tasks leave no empty rows.
-  const rows = groupTasksIntoRows(tasks.filter((t) => isTimed(t) && clampToWindow(t, window) !== null))
-  const fullDayId = useId()
 
-  const [visibleDay, setVisibleDay] = useState<DayIndex>(1)
-  const scrollerRef = useRef<TimelineScrollerHandle>(null)
+  const [{ offset, slide }, setShown] = useState<{ offset: number; slide: 'up' | 'down' | null }>({ offset: 0, slide: null })
+  const day = dayFrom(anchor, offset, timeZone)
+  const [announcement, setAnnouncement] = useState('')
+
   const { deleteTask } = usePGPageActions()
   const [pendingDelete, setPendingDelete] = useState<Task | null>(null)
-  const deleteTriggerRef = useRef<SVGElement | null>(null)
+  const deleteTrigger = useRef<HTMLElement | null>(null)
+  const deleteRegion = useRef<HTMLElement | null>(null)
 
   const { openTaskWindow } = useTaskWindowActions()
-  // TW-1.4: clicking a phase opens the task in the window, slid to that subphase.
-  const handleOpenPhase: OpenPhaseHandler = (task, phase) =>
-    openTaskWindow({ mode: 'edit', kind: 'task', taskId: task.id, phasePath: [phase.id] })
-
-  const handleRequestDelete: RequestDeleteHandler = (task, trigger) => {
-    deleteTriggerRef.current = trigger
-    setPendingDelete(task)
+  const handlers: TaskHandlers = {
+    // TW-1.4: clicking a phase opens the task in the window, slid to that subphase.
+    onOpenPhase: (task, phase) =>
+      openTaskWindow({ mode: 'edit', kind: 'task', taskId: task.id, phasePath: [phase.id] }),
+    onRequestDelete: (task, trigger) => {
+      deleteTrigger.current = trigger
+      deleteRegion.current = trigger.closest<HTMLElement>('[data-task-region]')
+      setPendingDelete(task)
+    },
   }
 
-  const proceedDelete = () => {
-    if (pendingDelete) deleteTask(pendingDelete.id)
-    setPendingDelete(null)
-  }
+  useUndoCheck((title) => setAnnouncement(`${title} is back to to do`))
+
+  const nameOf = (o: number) => relativeDayName(o, dayFrom(anchor, o, timeZone), timeZone)
 
   return (
-    <section aria-labelledby="timeline-date" className="flex flex-col gap-2">
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
-        <div>
-          <AllDayPopover
-            tasks={getUntimedTasksForDay(tasks, window.days[visibleDay], timeZone)}
-            dayName={DAY_NAMES[visibleDay]}
-            dayLabel={formatDayLabel(window.days[visibleDay], timeZone)}
-          />
-        </div>
-        <h2 id="timeline-date" className="text-center text-label font-medium">
-          {formatDayLabel(window.days[visibleDay], timeZone)}
-        </h2>
-        <div className="flex items-center justify-end gap-2 text-label whitespace-nowrap">
-          <input
-            id={fullDayId}
-            type="checkbox"
-            checked={showFullDay}
-            onChange={(e) => setShowFullDay(e.target.checked)}
-            className="interactive size-5 accent-text"
-          />
-          <label htmlFor={fullDayId}>Show 24 hours</label>
-        </div>
-      </div>
-      <Panel className="flex flex-col gap-3 px-12 pt-4 pb-6">
-        <WeekNav />
-        <DayNav visibleDay={visibleDay} onNavigate={(day) => scrollerRef.current?.scrollToDay(day)} />
-        <CurrentTimeText />
-        <TimelineScroller
-          ref={scrollerRef}
-          window={window}
-          hours={hours}
-          rows={rows}
-          onVisibleDayChange={setVisibleDay}
-          onOpenPhase={handleOpenPhase}
-          onRequestDelete={handleRequestDelete}
+    <section aria-labelledby="timeline-date" className="flex flex-col gap-6">
+      <div className="border-3 border-border-strong">
+        <SheetHeader
+          day={day}
+          dayName={nameOf(offset)}
+          isToday={offset === 0}
+          timeZone={timeZone}
+          untimedTasks={getUntimedTasksForDay(tasks, day, timeZone)}
+          sheetCount={sheetTasks(tasks, day, timeZone).length}
+          onAnnounce={setAnnouncement}
         />
-        <div className="flex items-center justify-end gap-4">
-          <span aria-hidden="true" className="text-label">
-            Add Timed Task
-          </span>
-          <AddChip
-            label="Add Timed Task"
-            size="compact"
-            onClick={() => openTaskWindow({ mode: 'new', prefill: { kind: 'task', timing: 'timed' } })}
-          />
-        </div>
-      </Panel>
+        <DaySheet
+          day={day}
+          slide={slide}
+          previousName={nameOf(offset - 1)}
+          nextName={nameOf(offset + 1)}
+          onStep={(days) => {
+            setShown({ offset: offset + days, slide: days === 1 ? 'up' : 'down' })
+            setAnnouncement(`Showing ${nameOf(offset + days)}`)
+          }}
+          categories={columns}
+          tasks={tasks}
+          window={window}
+          onAnnounce={setAnnouncement}
+          {...handlers}
+        />
+      </div>
+
+      <div className="flex items-center justify-end gap-4">
+        <span aria-hidden="true" className="text-label">
+          Add Timed Task
+        </span>
+        <AddChip
+          label="Add Timed Task"
+          size="compact"
+          onClick={() => openTaskWindow({ mode: 'new', prefill: { kind: 'task', timing: 'timed' } })}
+        />
+      </div>
+
+      <DeadlinesPanel tasks={deadlineTasks(tasks, window.start)} now={anchor} window={window} {...handlers} />
+
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
+
       <DeleteTaskDialog
         task={pendingDelete}
-        onProceed={proceedDelete}
+        onProceed={() => {
+          if (pendingDelete) deleteTask(pendingDelete.id)
+          setPendingDelete(null)
+        }}
         onCancel={() => setPendingDelete(null)}
         onCloseAutoFocus={(event) => {
           event.preventDefault()
-          // After Proceed the bar is gone, so focus falls back to the scroller.
-          const trigger = deleteTriggerRef.current
+          // After Proceed the task is gone, so focus falls back to where it was.
+          const trigger = deleteTrigger.current
           if (trigger?.isConnected) trigger.focus()
-          else scrollerRef.current?.focus()
+          else deleteRegion.current?.focus()
         }}
       />
     </section>

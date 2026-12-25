@@ -1,5 +1,7 @@
 # Brief 05: Timeline Visualization
 
+> **Superseded.** The horizontal timeline was replaced by the vertical day sheet and Deadlines panel. See §3 of [landing-page-functionality.md](../landing-page-functionality.md).
+
 ## Goal
 Build the horizontally scrollable **yesterday / today / tomorrow** timeline in SVG. It shows task bars (to-do or done), clickable phase strips, and a live now indicator. This is the core of the product, so it gets the most care.
 

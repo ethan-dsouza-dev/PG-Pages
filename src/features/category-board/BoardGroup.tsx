@@ -2,6 +2,7 @@ import { useId, type CSSProperties } from 'react'
 import { COMPACT_LANE_CAP, COMPACT_PRIMARY_CAP, placeItems, visibleSlice } from '../../domain/boards'
 import type { Board, BoardGroup as BoardGroupData, BoardItem, CategoryId } from '../../domain/types'
 import { cx, SeeAllButton } from '../../ui'
+import { useFolderDrop } from '../timeline/dragTask'
 import { AddToFolderButton } from './AddToFolderButton'
 import { BoardChip } from './BoardChip'
 import { groupItemRows, laneLines, primaryCell } from './layout'
@@ -41,6 +42,7 @@ const HEADING_TAGS = ['h3', 'h4', 'h5', 'h6'] as const
  */
 export function BoardGroup({ group, scope, depth = 0, row, parentPath = [] }: BoardGroupProps) {
   const headingId = useId()
+  const drop = useFolderDrop(group.id)
   const { board, boardName, laneNames, items, onToggleItem, onOpen } = scope
   const path = [...parentPath, group.id]
   const openGroup = () => onOpen(path)
@@ -65,8 +67,9 @@ export function BoardGroup({ group, scope, depth = 0, row, parentPath = [] }: Bo
       role="group"
       aria-labelledby={headingId}
       data-board-group={group.id}
+      {...drop}
       className={cx(
-        'col-span-full grid grid-cols-subgrid content-start gap-y-(--board-row-gap) rounded-(--group-radius) border-(length:--group-ring-width) border-group-ring bg-group-panel bg-clip-padding py-(--group-pad-block)',
+        'col-span-full grid grid-cols-subgrid content-start gap-y-(--board-row-gap) rounded-(--group-radius) border-(length:--group-ring-width) border-group-ring bg-group-panel bg-clip-padding py-(--group-pad-block) data-drop-over:outline-4 data-drop-over:-outline-offset-4 data-drop-over:outline-border-strong data-drop-over:outline-dashed',
         depth > 0 && 'mx-(--group-nest-inset)',
         isEmpty && 'min-h-(--group-empty-min-height)',
       )}

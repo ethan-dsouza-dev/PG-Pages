@@ -1,12 +1,14 @@
 import { Dexie, type EntityTable } from 'dexie'
 import { isSavedGalleryWall } from '../../domain/galleryWall'
-import { isPGPage } from '../../domain/storedPage'
+import { isHourRange, isPGPage } from '../../domain/storedPage'
+import { FULL_DAY_HOURS } from '../../domain/timeline'
 import type { LoadedData, PageRepository, SaveChange, Settings, SettingKey, StoredPage } from './types'
 
 /** IndexedDB database name (LS-2.1). Also names the cross-tab channel (LS-7.2). */
 export const DB_NAME = 'pg-pages'
 
-type SettingRow = { key: SettingKey; value: unknown }
+/** `showFullDay` is the old "Show 24 hours" checkbox; it is read, never written (LS-5.1). */
+type SettingRow = { key: SettingKey | 'showFullDay'; value: unknown }
 
 type PGPagesDB = Dexie & {
   pages: EntityTable<StoredPage, 'id'>
@@ -32,11 +34,14 @@ function isStoredPage(row: unknown): row is StoredPage {
 /** Keeps only settings whose value has the right type. */
 function readSettings(rows: SettingRow[]): Partial<Settings> {
   const settings: Partial<Settings> = {}
+  let hadFullDay = false
   for (const { key, value } of rows) {
     if (key === 'activePageId' && typeof value === 'string') settings.activePageId = value
-    else if (key === 'showFullDay' && typeof value === 'boolean') settings.showFullDay = value
+    else if (key === 'dayHours' && isHourRange(value)) settings.dayHours = value
+    else if (key === 'showFullDay') hadFullDay = value === true
     else if (key === 'galleryWall' && isSavedGalleryWall(value)) settings.galleryWall = value
   }
+  if (hadFullDay && !settings.dayHours) settings.dayHours = FULL_DAY_HOURS
   return settings
 }
 

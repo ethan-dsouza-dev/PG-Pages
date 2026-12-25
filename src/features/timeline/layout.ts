@@ -1,37 +1,17 @@
 /*
- * Tier-3 (component) tokens for the timeline. SVG geometry needs plain numbers,
- * so these live here instead of in tokens.css. Values in px at the 1440px
- * reference width, eyeballed from the mockup (TODO(OQ-8)).
+ * Tier-3 (component) tokens for the day sheet, in px at the 1440px reference
+ * width. They live here instead of in tokens.css because positioning tasks
+ * needs plain numbers. Scaled from the Figma file "Dec 23 Current".
  */
-export const TIMELINE = {
-  /** How far the now line overshoots the track above and below. */
-  overshoot: 20,
-  /** Space between the track's top/bottom edge and the first/last row. */
-  trackPadY: 36,
-  rowHeight: 46,
-  rowGap: 28,
-  /** Height of the phase strip; the bar above it shrinks by this much. */
-  phaseHeight: 18,
-  nowWidth: 3,
-  barRadius: 4,
-  /** Each day is this fraction of the viewport, leaving slivers of its neighbors visible. */
-  dayWidthRatio: 0.65,
+export const SHEET = {
+  /** Height of one hour. */
+  rowHeight: 38,
+  /** Dropped tasks snap to quarter hours. */
+  snapHours: 0.25,
 } as const
 
-export function rowTop(rowIndex: number): number {
-  return TIMELINE.overshoot + TIMELINE.trackPadY + rowIndex * (TIMELINE.rowHeight + TIMELINE.rowGap)
-}
+/** The sheet's columns: three categories, then the hour axis. */
+export const SHEET_COLUMNS = 'grid grid-cols-[repeat(3,minmax(0,1fr))_16%]'
 
-export function timelineHeight(rowCount: number): number {
-  const rows = rowCount * TIMELINE.rowHeight + Math.max(0, rowCount - 1) * TIMELINE.rowGap
-  return 2 * TIMELINE.overshoot + 2 * TIMELINE.trackPadY + rows
-}
-
-export type DayIndex = 0 | 1 | 2
-
-/** What each visible day is called, by DayIndex. */
-export const DAY_NAMES = ['Yesterday', 'Today', 'Tomorrow'] as const
-
-export function clampDay(day: number): DayIndex {
-  return Math.min(2, Math.max(0, day)) as DayIndex
-}
+/** `hours` as a CSS length. */
+export const hoursToPx = (hours: number) => hours * SHEET.rowHeight

@@ -23,7 +23,6 @@
 :root {
   --palette-yellow-500: #e3d500;
   --palette-grey-300: #d9d9d9;
-  --palette-rose-200: #d6bdbc;
   --palette-rose-300: #cfa9a8;
   --palette-rust-600: #b4532a;
   --palette-brown-900: #52221e;
@@ -43,6 +42,18 @@
   --palette-board-self-care-panel: #cdf1ef;
   --palette-board-leisure-hue: #ebe04f;
   --palette-board-leisure-panel: #f7f2bd;
+  /* Day sheet and Deadlines, sampled from the Figma file "Dec 23 Current". */
+  --palette-sheet-pink: #f4cbca;
+  --palette-sheet-aqua: #a0f7e6;
+  --palette-sheet-yellow: #fdf29f;
+  --palette-pill-red: #e8534d;
+  --palette-pill-teal: #639f96;
+  --palette-pill-olive: #b5ab36;
+  --palette-grey-100: #ebebeb;
+  --palette-stone-300: #dddbcf;
+  --palette-grey-300-a50: rgb(217 217 217 / 0.5);
+  --palette-blush-100: #f9ddd4;
+  --palette-brown-700: #733d19;
   --palette-red-800: #b00000;
   --palette-brown-500: #8f6440;
 
@@ -94,9 +105,20 @@
   --color-surface-footer: var(--palette-red-800);
   --color-text-on-footer: var(--palette-white);
 
-  /* Timeline */
-  --color-track-today: var(--palette-rose-300);
-  --color-track-adjacent: var(--palette-rose-200);
+  /* Day sheet. The column and pill colors are set per theme, like the boards'. */
+  --color-surface-sheet-header: var(--palette-grey-100);
+  --color-surface-sheet-axis: var(--palette-stone-300);
+  --color-surface-sheet-control: var(--palette-grey-300);
+  /* The See Yesterday / See Tomorrow strips, over the columns. */
+  --color-sheet-strip: var(--palette-grey-300-a50);
+  --color-sheet-column: var(--sheet-column);
+  --color-sheet-pill: var(--sheet-pill);
+
+  /* Deadlines */
+  --color-surface-deadlines: var(--palette-blush-100);
+  --color-deadlines-title: var(--palette-brown-700);
+
+  /* Tasks */
   --color-task-todo: var(--palette-rust-600);
   --color-task-done: var(--palette-green-500);
   --color-task-done-outline: var(--palette-yellow-500);
@@ -223,7 +245,7 @@
 
 /*
  * Board themes. A theme is two primitives mapped onto the five semantic board
- * colors. To add one: copy a block, change the two primitives, and add the name
+ * colors, plus its day sheet column and pill. To add one: copy a block, change the primitives, and add the name
  * to the BoardTheme union in src/domain/types.ts. Components never change.
  */
 [data-board-theme] {
@@ -237,14 +259,20 @@
 [data-board-theme='productivity'] {
   --board-hue: var(--palette-board-productivity-hue);
   --board-panel-tint: var(--palette-board-productivity-panel);
+  --sheet-column: var(--palette-sheet-pink);
+  --sheet-pill: var(--palette-pill-red);
 }
 
 [data-board-theme='self-care'] {
   --board-hue: var(--palette-board-self-care-hue);
   --board-panel-tint: var(--palette-board-self-care-panel);
+  --sheet-column: var(--palette-sheet-aqua);
+  --sheet-pill: var(--palette-pill-teal);
 }
 
 [data-board-theme='leisure'] {
   --board-hue: var(--palette-board-leisure-hue);
   --board-panel-tint: var(--palette-board-leisure-panel);
+  --sheet-column: var(--palette-sheet-yellow);
+  --sheet-pill: var(--palette-pill-olive);
 }

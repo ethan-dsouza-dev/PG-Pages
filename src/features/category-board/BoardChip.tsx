@@ -48,6 +48,7 @@ export function BoardChip({ item, onToggle, className, style }: BoardChipProps) 
       aria-disabled={inactive || undefined}
       onClick={inactive ? undefined : () => onToggle(item.id)}
       style={style}
+      {...actions?.chipDragProps(item.id)}
       className={cx(
         'interactive relative z-2 flex w-full min-w-0 flex-col overflow-hidden rounded-chip text-label font-medium text-text-on-accent',
         statusClass[item.status],

@@ -66,14 +66,17 @@ function withFreshIds(phases: Phase[], newId?: IdMaker): Phase[] {
   }))
 }
 
-/** Same fields, moved so they start at `start` (by exact milliseconds). */
-function moveTo(task: Task, start: string, end: string, newId: IdMaker): Pick<Task, 'start' | 'end' | 'phases' | 'milestones'> {
+/**
+ * Same fields, moved so they start at `start` (by exact milliseconds).
+ * With `newId`, phases and milestones get fresh ids (for a copy); without, they keep theirs.
+ */
+export function moveTo(task: Task, start: string, end: string, newId?: IdMaker): Pick<Task, 'start' | 'end' | 'phases' | 'milestones'> {
   const ms = Date.parse(start) - Date.parse(task.start)
   return {
     start,
     end,
     phases: task.phases ? withFreshIds(shiftPhases(task.phases, 0, ms, 'UTC')!, newId) : undefined,
-    milestones: task.milestones ? shiftMilestones(task.milestones, 0, ms, 'UTC')!.map((m) => ({ ...m, id: newId() })) : undefined,
+    milestones: task.milestones ? shiftMilestones(task.milestones, 0, ms, 'UTC')!.map((m) => ({ ...m, id: newId ? newId() : m.id })) : undefined,
   }
 }
 
@@ -81,7 +84,7 @@ const daysBetween = (fromIso: string, toIso: string, tz: string) =>
   differenceInCalendarDays(new TZDate(toIso, tz), new TZDate(fromIso, tz))
 
 /** Drops keys whose value is undefined, so stored tasks stay tidy. */
-function compact<T extends object>(obj: T): T {
+export function compact<T extends object>(obj: T): T {
   return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as T
 }
 

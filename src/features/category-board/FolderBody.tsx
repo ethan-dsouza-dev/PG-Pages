@@ -6,6 +6,7 @@ import { cx } from '../../ui'
 import type { BoardScope } from './BoardGroup'
 import { isFromControl } from './clicks'
 import { isLeaf } from './folderPath'
+import { useFolderDrop } from '../timeline/dragTask'
 import { AddToFolderButton } from './AddToFolderButton'
 import { ItemBand } from './ItemBand'
 
@@ -35,6 +36,7 @@ const HEADING_TAGS = ['h3', 'h4', 'h5', 'h6'] as const
  */
 export function FolderBody({ group, scope, path, role, capped = false, depth = 0 }: FolderBodyProps) {
   const headingId = useId()
+  const drop = useFolderDrop(group.id)
   const { board, boardName, laneNames, items, onToggleItem, today, onOpen } = scope
   const isOpen = role === 'open'
   const placed = placeItems(board, group, items)
@@ -58,11 +60,12 @@ export function FolderBody({ group, scope, path, role, capped = false, depth = 0
       role="group"
       aria-labelledby={headingId}
       data-board-group={group.id}
+      {...drop}
       data-current-folder={isOpen ? '' : undefined}
       data-folder-leaf={isLeaf(group) ? '' : undefined}
       onClick={handleClick}
       className={cx(
-        'col-span-full grid grid-cols-subgrid content-start gap-y-(--board-row-gap) rounded-(--group-radius) border-(length:--group-ring-width) border-group-ring bg-group-panel bg-clip-padding py-(--group-pad-block)',
+        'col-span-full grid grid-cols-subgrid content-start gap-y-(--board-row-gap) rounded-(--group-radius) border-(length:--group-ring-width) border-group-ring bg-group-panel bg-clip-padding py-(--group-pad-block) data-drop-over:outline-4 data-drop-over:-outline-offset-4 data-drop-over:outline-border-strong data-drop-over:outline-dashed',
         isOpen ? 'cursor-auto' : 'cursor-zoom-in',
         depth > 0 && 'mx-(--group-nest-inset)',
         capped && 'max-h-(--folder-child-max-height) overflow-hidden',

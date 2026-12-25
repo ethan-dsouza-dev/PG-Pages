@@ -1,5 +1,5 @@
 import type { SavedGalleryWall } from '../../domain/galleryWall'
-import type { PGPage } from '../../domain/types'
+import type { HourRange, PGPage } from '../../domain/types'
 
 /** One saved PG Page (LS-2.2). */
 export type StoredPage = {
@@ -14,7 +14,8 @@ export type StoredPage = {
 /** Per-browser settings (LS-1, LS-5). */
 export type Settings = {
   activePageId: string
-  showFullDay: boolean
+  /** The hours the day sheet shows (LS-5.1). */
+  dayHours: HourRange
   galleryWall: SavedGalleryWall
 }
 

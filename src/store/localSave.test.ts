@@ -7,6 +7,7 @@ import { rotationWeek } from '../domain/galleryWall'
 import { activePage, addEmptyPage, collectionOf } from '../domain/pages'
 import type { PGPage } from '../domain/types'
 import { requestPersistentStorage, startLocalSave, useLocalSaveStore, type LocalSave } from './localSave'
+import { DEFAULT_HOURS } from '../domain/timeline'
 import { usePGPageStore } from './pgPageStore'
 
 const NOW = new Date('2026-12-03T10:00:00Z')
@@ -36,7 +37,7 @@ async function settle(local: LocalSave) {
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
-  usePGPageStore.setState({ ...collectionOf(createMockPage(NOW, 'UTC')), showFullDay: false, adPool: MOCK_ADS })
+  usePGPageStore.setState({ ...collectionOf(createMockPage(NOW, 'UTC')), dayHours: DEFAULT_HOURS, adPool: MOCK_ADS })
   useLocalSaveStore.setState({ status: 'loading', saveFailed: false, unavailable: false })
 })
 
@@ -66,13 +67,13 @@ describe('local save: loading', () => {
   it('loads saved pages in order and shows the last-shown page (LS-3.3, LS-3.4)', async () => {
     const a = page('a')
     const b = page('b')
-    const { local } = start({ pages: [stored(b, 1), stored(a, 0)], settings: { activePageId: 'b', showFullDay: true } })
+    const { local } = start({ pages: [stored(b, 1), stored(a, 0)], settings: { activePageId: 'b', dayHours: { startHour: 6, endHour: 23 } } })
     await local.ready
 
     const state = usePGPageStore.getState()
     expect(state.pages.map((p) => p.id)).toEqual(['a', 'b'])
     expect(state.activePageId).toBe('b')
-    expect(state.showFullDay).toBe(true)
+    expect(state.dayHours).toEqual({ startHour: 6, endHour: 23 })
   })
 
   it('falls back to the first page when the last-shown one is gone', async () => {
@@ -127,7 +128,7 @@ describe('local save: saving', () => {
   it('writes only the pages that changed (LS-4.2)', async () => {
     const { local, repository } = start({
       pages: [stored(page('a'), 0), stored(page('b'), 1)],
-      settings: { activePageId: 'a', showFullDay: false },
+      settings: { activePageId: 'a', dayHours: DEFAULT_HOURS },
     })
     await local.ready
     await settle(local)
@@ -153,15 +154,15 @@ describe('local save: saving', () => {
     expect(saved.settings.activePageId).toBe('b')
   })
 
-  it('saves the 24h toggle and the gallery wall for this week (LS-5)', async () => {
+  it('saves the day sheet hours and the gallery wall for this week (LS-5)', async () => {
     const { local, repository } = start({ pages: [stored(page('a'), 0)], settings: { activePageId: 'a' } })
     await local.ready
-    usePGPageStore.getState().setShowFullDay(true)
+    usePGPageStore.getState().setDayHours({ startHour: 6, endHour: 23 })
     usePGPageStore.getState().changeGalleryAd(0)
     await settle(local)
 
     const { settings } = repository.stored()
-    expect(settings.showFullDay).toBe(true)
+    expect(settings.dayHours).toEqual({ startHour: 6, endHour: 23 })
     expect(settings.galleryWall).toEqual({
       week: rotationWeek(NOW),
       adIds: usePGPageStore.getState().galleryAds.map((ad) => ad.id),
@@ -200,11 +201,11 @@ describe('local save: saving', () => {
     await local.flush()
     expect(useLocalSaveStore.getState().saveFailed).toBe(true)
 
-    usePGPageStore.getState().setShowFullDay(true)
+    usePGPageStore.getState().setDayHours({ startHour: 6, endHour: 23 })
     await settle(local)
     expect(useLocalSaveStore.getState().saveFailed).toBe(false)
     expect(repository.stored().pages[0].page.name).toBe('First')
-    expect(repository.stored().settings.showFullDay).toBe(true)
+    expect(repository.stored().settings.dayHours).toEqual({ startHour: 6, endHour: 23 })
     error.mockRestore()
   })
 

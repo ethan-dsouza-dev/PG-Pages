@@ -51,28 +51,45 @@ describe('PGPageView', () => {
     )
   })
 
-  it('Check All and Reset Day act on day goals and today\'s timeline bars only', async () => {
+  it('Check All and Reset Checks ask first, then act on today and its day goals only', async () => {
     const user = userEvent.setup()
     render(<PGPageView />)
     const day = screen.getByRole('region', { name: 'Goals for the day' })
     // Every button in the section except the trailing "+" placeholder.
     const dayChips = () => within(day).getAllByRole('button').filter((b) => b.hasAttribute('aria-pressed'))
+    const confirm = async (action: string, choice: string) => {
+      await user.click(screen.getByRole('button', { name: action }))
+      const dialog = screen.getByRole('alertdialog', { name: 'Are you sure?' })
+      await user.click(within(dialog).getByRole('button', { name: choice }))
+    }
 
-    await user.click(screen.getByRole('button', { name: 'Check All' }))
-    expect(screen.getByRole('status')).toHaveTextContent('marked complete')
+    await confirm('Check All', 'Cancel')
+    expect(pressed('Clean your room')).toBe('false')
+
+    await confirm('Check All', 'Check All')
     for (const chip of dayChips()) expect(chip).toHaveAttribute('aria-pressed', 'true')
     expect(pressed(/^Weekly FS Project, /)).toBe('true')
-    expect(pressed(/^Make the bed, .* tomorrow to .* tomorrow/)).toBe('false')
+    expect(pressed(/^Power Lunch/)).toBe('true')
     expect(pressed('Pass F101')).toBe('false')
 
-    await user.click(screen.getByRole('button', { name: 'Reset Day' }))
-    expect(screen.getByRole('status')).toHaveTextContent('reset')
+    await confirm('Reset Checks', 'Reset Checks')
     for (const chip of dayChips()) expect(chip).toHaveAttribute('aria-pressed', 'false')
     expect(pressed(/^Weekly FS Project, /)).toBe('false')
     expect(pressed(/^Pre-reading, /)).toBe('false')
-    // Yesterday's instance and completed month goals are untouched.
-    expect(pressed(/^Make the bed, .* yesterday to .* yesterday/)).toBe('true')
+    // Completed month goals and yesterday's tasks are untouched.
     expect(pressed('Gym 12 times')).toBe('true')
+    await user.click(screen.getByRole('button', { name: 'See Yesterday' }))
+    expect(pressed(/^Make the bed, /)).toBe('true')
+  })
+
+  it('leaves day goals alone when Check All is used on another day', async () => {
+    const user = userEvent.setup()
+    render(<PGPageView />)
+    await user.click(screen.getByRole('button', { name: 'See Tomorrow' }))
+    await user.click(screen.getByRole('button', { name: 'Check All' }))
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Check All' }))
+    expect(pressed(/^Make the bed, /)).toBe('true')
+    expect(pressed('Clean your room')).toBe('false')
   })
 
   it('renders Select Task(s) as a placeholder', () => {

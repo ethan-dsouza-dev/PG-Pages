@@ -9,7 +9,7 @@ const TITLE_ID = 'pg-page-title'
 
 /**
  * The PG Page section of the page stack. It paints its own full-bleed yellow,
- * then lays out the header column beside the timeline, then actions and goals.
+ * then lays out the header column beside the time representation, then goals.
  */
 export function PGPageView() {
   // LP-5.3: automatic daily reset while the page is open.
@@ -24,12 +24,11 @@ export function PGPageView() {
 
         <TimelinePanel />
 
-        <div className="col-start-2">
+        <div className="col-start-2 -mt-4">
           <DayActions />
         </div>
 
-        {/* Pulled up so "Goals for the day" sits level with Check All, as in the mockup. */}
-        <div className="col-span-2 -mt-20">
+        <div className="col-span-2 -mt-12">
           <GoalSections />
         </div>
       </div>

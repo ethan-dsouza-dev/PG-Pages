@@ -2,15 +2,15 @@ import { act, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TimelinePanel } from './TimelinePanel'
 
-const renders = vi.hoisted(() => ({ taskRow: 0 }))
+const renders = vi.hoisted(() => ({ taskBlock: 0 }))
 
-// Count TaskRow renders without changing what it renders.
-vi.mock('./TaskRow', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./TaskRow')>()
+// Count TaskBlock renders without changing what it renders.
+vi.mock('./TaskBlock', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./TaskBlock')>()
   return {
-    TaskRow: (props: Parameters<typeof actual.TaskRow>[0]) => {
-      renders.taskRow++
-      return actual.TaskRow(props)
+    TaskBlock: (props: Parameters<typeof actual.TaskBlock>[0]) => {
+      renders.taskBlock++
+      return actual.TaskBlock(props)
     },
   }
 })
@@ -20,7 +20,7 @@ describe('NowIndicator isolation', () => {
     vi.useRealTimers()
   })
 
-  it('moves on the minute tick without re-rendering task rows', () => {
+  it('moves on the minute tick without re-rendering tasks', () => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
     const noon = new Date()
     noon.setHours(12, 0, 0, 0)
@@ -28,15 +28,15 @@ describe('NowIndicator isolation', () => {
 
     render(<TimelinePanel />)
     const line = screen.getByTestId('now-indicator')
-    const xBefore = Number(line.getAttribute('x'))
-    const rowRendersBefore = renders.taskRow
+    const xBefore = parseFloat(line.style.top)
+    const rowRendersBefore = renders.taskBlock
     expect(rowRendersBefore).toBeGreaterThan(0)
 
     act(() => {
       vi.advanceTimersByTime(60_000)
     })
 
-    expect(Number(screen.getByTestId('now-indicator').getAttribute('x'))).toBeGreaterThan(xBefore)
-    expect(renders.taskRow).toBe(rowRendersBefore)
+    expect(parseFloat(screen.getByTestId('now-indicator').style.top)).toBeGreaterThan(xBefore)
+    expect(renders.taskBlock).toBe(rowRendersBefore)
   })
 })
