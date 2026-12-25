@@ -11,6 +11,7 @@ import {
   useTasks,
 } from '../../store/pgPageStore'
 import { ConfirmDialog } from '../task-window/ConfirmDialog'
+import { dragTaskProps } from '../timeline/dragTask'
 import { TaskContextMenu } from '../timeline/TaskContextMenu'
 import { useNow } from '../timeline/useNow'
 import { Board } from './Board'
@@ -51,6 +52,10 @@ export function CategoryBoardSection({ boardId }: { boardId: string }) {
           {chip}
         </TaskContextMenu>
       )
+    },
+    chipDragProps: (key) => {
+      const rep = representativeTask(tasksForKey(tasks, key), today, timeZone)
+      return rep ? dragTaskProps(rep, { key }) : {}
     },
     addToFolder: (folderId) => openTaskWindow({ mode: 'new', prefill: { kind: 'task', folderId } }),
   }

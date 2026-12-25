@@ -10,6 +10,19 @@ export function formatDayLabel(day: Date, timeZone: string): string {
 
 const RELATIVE_DAYS = ['yesterday', 'today', 'tomorrow'] as const
 
+/** "Yesterday", "Today", "Tomorrow", else a short date such as "Dec 28th". */
+export function relativeDayName(offset: number, day: Date, timeZone: string): string {
+  const name = RELATIVE_DAYS[offset + 1]
+  return name ? name[0].toUpperCase() + name.slice(1) : format(new TZDate(day, timeZone), 'MMM do')
+}
+
+/** "8am", "12pm", "9:15am" for an hour of the day (0–24, may be fractional). */
+export function formatHour(hour: number): string {
+  const minutes = Math.round((hour % 1) * 60)
+  const h = Math.floor(hour) % 24
+  return `${h % 12 || 12}${minutes ? `:${String(minutes).padStart(2, '0')}` : ''}${h < 12 ? 'am' : 'pm'}`
+}
+
 /** "9:00 AM yesterday" inside the window, "9:00 AM Oct 7" outside it. */
 export function describeTime(time: Date, window: TimelineWindow): string {
   const zoned = new TZDate(time, window.timeZone)

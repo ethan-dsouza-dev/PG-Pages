@@ -8,11 +8,13 @@ import { representativeTask, taskKey, tasksForKey } from '../domain/boardTasks'
 import * as dailyReset from '../domain/dailyReset'
 import * as dayActions from '../domain/dayActions'
 import * as pages from '../domain/pages'
+import * as schedule from '../domain/schedule'
 import * as taskActions from '../domain/taskActions'
 import type { ItemForm, Prefill } from '../domain/taskForm'
 import * as taskSave from '../domain/taskSave'
+import { DEFAULT_HOURS } from '../domain/timeline'
 import { calendarDate } from '../domain/todaySplit'
-import type { Ad, Board, Category, CategoryId, Goal, GoalScope, PGPage, Task } from '../domain/types'
+import type { Ad, Board, Category, CategoryId, Goal, GoalScope, HourRange, PGPage, Task } from '../domain/types'
 
 /** Holds every PG Page; the selector hooks below read the active one. */
 type PGPageState = pages.PageCollection & {
@@ -24,13 +26,24 @@ type PGPageState = pages.PageCollection & {
    */
   galleryAds: Ad[]
   categories: Record<CategoryId, Category>
-  /** LP-3.7 "Show 24 hours". Saved per browser (LS-5.1). */
-  showFullDay: boolean
-  setShowFullDay: (showFullDay: boolean) => void
+  /** LP-3.7: the hours the day sheet shows, before tasks extend them. Saved per browser (LS-5.1). */
+  dayHours: HourRange
+  setDayHours: (dayHours: HourRange) => void
   toggleGoal: (goalId: string) => void
   toggleTask: (taskId: string) => void
-  checkAll: (day: Date) => void
-  resetDay: (day: Date) => void
+  /** The task checked off last, which Z un-checks (LP-6.14). Null once undone or un-checked. */
+  lastCheck: { pageId: string; taskId: string } | null
+  /** LP-6.14: un-checks `lastCheck` if its page is still shown. */
+  undoLastCheck: () => void
+  /** `includeGoals` also covers day goals (and themes, for resetDay), which belong to the real today. */
+  checkAll: (day: Date, includeGoals?: boolean) => void
+  resetDay: (day: Date, includeGoals?: boolean) => void
+  /** LP-5.4: takes everything on that day's sheet off the schedule. */
+  unsortDay: (day: Date) => void
+  /** LP-6.13: drops a dragged task on the day sheet. */
+  placeOnSheet: (source: schedule.DragSource, slot: schedule.SheetSlot, now?: Date) => void
+  /** LP-6.13: drops a block from the sheet back on a folder. */
+  returnToFolder: (taskId: string, folderId: string) => void
   /** LP-5.2: change the page's daily reset time ("HH:mm"). */
   setResetTime: (resetTime: string, now: Date) => void
   /** LP-5.3: run the automatic daily reset if the reset time passed since the last one. */
@@ -94,17 +107,42 @@ export const usePGPageStore = create<PGPageState>()((set) => {
   const onActive = (update: (page: PGPage) => PGPage) =>
     set((s) => pages.updateActivePage(s, update))
 
+  /** Toggles one task on the active page and remembers a check for undo. */
+  const toggle = (s: PGPageState, taskId: string): Partial<PGPageState> => {
+    const page = pages.activePage(s)
+    const task = page.tasks.find((t) => t.id === taskId)
+    if (!task) return s
+    return {
+      ...pages.updateActivePage(s, (p) => dayActions.toggleTask(p, taskId)),
+      lastCheck: task.completed
+        ? s.lastCheck?.taskId === taskId ? null : s.lastCheck
+        : { pageId: page.id, taskId },
+    }
+  }
+
   return {
     ...pages.collectionOf(createMockPage()),
     adPool: MOCK_ADS,
     galleryAds: pickAds(MOCK_ADS, GALLERY_AD_COUNT),
     categories: MOCK_CATEGORIES,
-    showFullDay: false,
-    setShowFullDay: (showFullDay) => set({ showFullDay }),
+    dayHours: DEFAULT_HOURS,
+    setDayHours: (dayHours) => set({ dayHours }),
     toggleGoal: (goalId) => onActive((p) => dayActions.toggleGoal(p, goalId)),
-    toggleTask: (taskId) => onActive((p) => dayActions.toggleTask(p, taskId)),
-    checkAll: (day) => onActive((p) => dayActions.checkAll(p, day)),
-    resetDay: (day) => onActive((p) => dayActions.resetDay(p, day)),
+    toggleTask: (taskId) => set((s) => toggle(s, taskId)),
+    lastCheck: null,
+    undoLastCheck: () =>
+      set((s) => {
+        const page = pages.activePage(s)
+        if (s.lastCheck?.pageId !== page.id) return s
+        const task = page.tasks.find((t) => t.id === s.lastCheck?.taskId)
+        return task?.completed ? toggle(s, task.id) : { lastCheck: null }
+      }),
+    checkAll: (day, includeGoals) => onActive((p) => dayActions.checkAll(p, day, includeGoals)),
+    resetDay: (day, includeGoals) => onActive((p) => dayActions.resetDay(p, day, includeGoals)),
+    unsortDay: (day) => onActive((p) => schedule.unsortDay(p, day)),
+    placeOnSheet: (source, slot, now = new Date()) =>
+      onActive((p) => schedule.placeOnSheet(p, source, slot, { now })),
+    returnToFolder: (taskId, folderId) => onActive((p) => schedule.returnToFolder(p, taskId, folderId)),
     setResetTime: (resetTime, now) => onActive((p) => dailyReset.changeResetTime(p, resetTime, now)),
     // Every page resets at its own reset time, shown or not.
     runDailyResetIfDue: (now) =>
@@ -120,9 +158,10 @@ export const usePGPageStore = create<PGPageState>()((set) => {
     unscheduleTask: (taskId, now = new Date()) => onActive((p) => taskActions.unscheduleTask(p, taskId, now)),
     deleteTask: (taskId) => onActive((p) => taskActions.deleteTask(p, taskId)),
     toggleBoardItem: (key, now = new Date()) =>
-      onActive((p) => {
+      set((s) => {
+        const p = pages.activePage(s)
         const rep = representativeTask(tasksForKey(p.tasks, key), calendarDate(now, p.timeZone), p.timeZone)
-        return rep && !rep.inactive ? dayActions.toggleTask(p, rep.id) : p
+        return rep && !rep.inactive ? toggle(s, rep.id) : s
       }),
     deleteSeries: (key) => onActive((p) => taskSave.deleteSeries(p, key)),
     taskWindow: null,
@@ -240,6 +279,10 @@ export function usePGPageActions() {
       toggleTask: s.toggleTask,
       checkAll: s.checkAll,
       resetDay: s.resetDay,
+      unsortDay: s.unsortDay,
+      undoLastCheck: s.undoLastCheck,
+      placeOnSheet: s.placeOnSheet,
+      returnToFolder: s.returnToFolder,
       setResetTime: s.setResetTime,
       unscheduleTask: s.unscheduleTask,
       deleteTask: s.deleteTask,
@@ -258,10 +301,10 @@ export function usePageCollectionActions() {
   )
 }
 
-/* ---------- Timeline settings ---------- */
+/* ---------- Day sheet settings ---------- */
 
-export function useShowFullDay(): [boolean, (showFullDay: boolean) => void] {
-  return usePGPageStore(useShallow((s) => [s.showFullDay, s.setShowFullDay]))
+export function useDayHours(): [HourRange, (dayHours: HourRange) => void] {
+  return usePGPageStore(useShallow((s) => [s.dayHours, s.setDayHours]))
 }
 
 /* ---------- Boards slice ---------- */

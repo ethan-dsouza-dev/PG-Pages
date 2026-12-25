@@ -8,7 +8,7 @@ Requirement IDs (`LS-x.y`) are for reference in briefs, PRs, and tests. `LP-x.y`
 **Decided with the product owner:**
 - First visit opens the demo page, saved as the user's first page (LS-3.2).
 - Storage is IndexedDB through **Dexie** (LS-2.1).
-- Pages, the last-shown page, the "Show 24 hours" toggle, and gallery ad choices are saved (LS-1).
+- Pages, the last-shown page, the day sheet hours, and gallery ad choices are saved (LS-1).
 - One local store per browser, the same whether signed in or out (LS-7.1).
 - Local data relies on the device's own encryption (LS-2.6), the ad week starts Monday 00:00 local time (LS-5.3), persistent storage is requested only where it is silent (LS-2.5), and there is no "clear local data" option yet (LS-1.3).
 
@@ -21,13 +21,13 @@ Requirement IDs (`LS-x.y`) are for reference in briefs, PRs, and tests. `LP-x.y`
 | Every PG Page (goals, themes, tasks, phases, milestones, boards/folders, name, reset time, last reset) | Yes | Per page | The whole `PGPage` object (LS-2.2) |
 | Order of pages in "Your PG Pages" | Yes | Per browser | Creation order today (LP-2.2) |
 | Last-shown page (`activePageId`) | Yes | Per browser | LS-3.4 |
-| "Show 24 hours" toggle (LP-3.7) | Yes | Per browser | LS-5.1 |
+| Day sheet hours (LP-3.7) | Yes | Per browser | LS-5.1 |
 | Gallery wall and ad swaps (LP-8.2) | Yes | Per browser, until the weekly rotation | LS-5.2 |
 | Open task window, instance dialog, menus, hold state | **No** | n/a | UI state; a reload closes them |
 | Ad pool and categories | **No** | n/a | App data, not user data; still come from code |
 | Stickers (LP-10.2), styles | Later | Per page | Not built yet. IndexedDB can hold PNG blobs when they are (LS-2.4) |
 
-- **LS-1.1 Everything the user changes is saved.** Any change made through the store's actions (check/uncheck, Check All, Reset Day, reset time, create/edit/duplicate/delete items, instances, unschedule, rename/create/switch page, board actions, ad swap, 24h toggle) is saved without the user pressing anything. There is no Save button.
+- **LS-1.1 Everything the user changes is saved.** Any change made through the store's actions (check/uncheck, Check All, Reset Day, reset time, create/edit/duplicate/delete items, instances, unschedule, rename/create/switch page, board actions, ad swap, day sheet hours) is saved without the user pressing anything. There is no Save button.
 - **LS-1.2 Automatic changes are saved too.** The automatic daily reset (LP-5.3) changes pages without user input; its result is saved like any other change.
 - **LS-1.3 No reset or clear option yet.** The app offers no way to clear local data or restart from the demo page. Deleting pages arrives with the delete-page feature (LS-8.4); developers can clear site data in the browser's dev tools. *(Resolves LS-OQ-5.)*
 
@@ -41,7 +41,7 @@ Requirement IDs (`LS-x.y`) are for reference in briefs, PRs, and tests. `LP-x.y`
 | Table | Key | Row |
 |---|---|---|
 | `pages` | `id` | `{ id, page: PGPage, order: number, updatedAt: string }` |
-| `settings` | `key` | `{ key, value }`. Keys: `activePageId`, `showFullDay`, `galleryWall` |
+| `settings` | `key` | `{ key, value }`. Keys: `activePageId`, `dayHours`, `galleryWall` |
 
   - `page` is stored whole, as the plain JSON the domain already uses (all dates are ISO strings, see `types.ts`). No `Date` objects, class instances, or functions are stored.
   - `order` keeps "Your PG Pages" order without rewriting every page when one changes.
@@ -78,7 +78,7 @@ Requirement IDs (`LS-x.y`) are for reference in briefs, PRs, and tests. `LP-x.y`
 
 ## 5. Settings
 
-- **LS-5.1 "Show 24 hours".** Saved in `settings.showFullDay` and restored on load. Per browser, not per page.
+- **LS-5.1 Day sheet hours.** The range set with the hour arrows (LP-3.7) is saved in `settings.dayHours` as `{ startHour, endHour }` and restored on load. Per browser, not per page. A `showFullDay: true` left by the old "Show 24 hours" checkbox is read as 0–24 until `dayHours` is saved.
 - **LS-5.2 Gallery wall.** `settings.galleryWall` holds `{ week, adIds }`: the rotation week (LS-5.3) and the ad id in each wall slot, in slot order.
   - On load, if `week` is the current week and every id is still in the ad pool, the wall shows those ads.
   - If the week has changed, the saved wall is discarded and a new wall is picked (this is the weekly rotation, LP-8.5).
@@ -142,7 +142,7 @@ interface PageRepository {
 
 1. Check a task, rename the page, add a goal, reload: all three are still there.
 2. Create a second page, switch to it, reload: the second page is shown and both pages are listed in order.
-3. Turn on "Show 24 hours", reload: still on.
+3. Add an hour with an hour arrow, reload: it is still shown.
 4. Swap a gallery ad, reload: the swapped ad is still on the wall. Move the clock into next week, reload: a fresh wall.
 5. First visit in a clean browser: the demo page appears; edit it, reload: the edit is kept and the demo content is not restored.
 6. Close the tab within 500 ms of a change, reopen: the change is kept.

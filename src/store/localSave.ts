@@ -3,7 +3,7 @@ import { createMockPage } from '../data/mock/pgPage'
 import type { LoadedData, PageRepository, SaveChange, Settings, StoredPage } from '../data/persistence/types'
 import { GALLERY_AD_COUNT } from '../domain/ads'
 import { restoreWall, rotationWeek, saveWall, type SavedGalleryWall } from '../domain/galleryWall'
-import type { PGPage } from '../domain/types'
+import type { HourRange, PGPage } from '../domain/types'
 import { usePGPageStore } from './pgPageStore'
 
 /*
@@ -70,7 +70,7 @@ type LocalSaveOptions = {
 type Snapshot = {
   pages: Map<string, PGPage>
   activePageId?: string
-  showFullDay?: boolean
+  dayHours?: HourRange
   wallKey?: string
 }
 
@@ -114,7 +114,7 @@ export function startLocalSave({
     )
     const settings: Partial<Settings> = {}
     if (s.activePageId !== saved.activePageId) settings.activePageId = s.activePageId
-    if (s.showFullDay !== saved.showFullDay) settings.showFullDay = s.showFullDay
+    if (s.dayHours !== saved.dayHours) settings.dayHours = s.dayHours
     const wall = saveWall(s.galleryAds, wallWeek)
     if (wallKey(wall) !== saved.wallKey) settings.galleryWall = wall
     return {
@@ -122,7 +122,7 @@ export function startLocalSave({
       next: {
         pages: new Map(s.pages.map((p) => [p.id, p])),
         activePageId: s.activePageId,
-        showFullDay: s.showFullDay,
+        dayHours: s.dayHours,
         wallKey: wallKey(wall),
       },
     }
@@ -178,14 +178,14 @@ export function startLocalSave({
     store.setState({
       pages,
       activePageId,
-      showFullDay: data.settings.showFullDay ?? s.showFullDay,
+      dayHours: data.settings.dayHours ?? s.dayHours,
       ...(sameWall ? {} : { galleryAds }),
     })
     saved = {
       pages: new Map(data.pages.map((p) => [p.id, p.page])),
       // Another tab's shown page is not ours to overwrite back (LS-7.2), so it counts as saved.
       activePageId: keepActiveId !== undefined ? activePageId : data.settings.activePageId,
-      showFullDay: data.settings.showFullDay,
+      dayHours: data.settings.dayHours,
       wallKey: data.settings.galleryWall ? wallKey(data.settings.galleryWall) : undefined,
     }
   }
@@ -234,7 +234,7 @@ export function startLocalSave({
         if (
           s.pages !== prev.pages ||
           s.activePageId !== prev.activePageId ||
-          s.showFullDay !== prev.showFullDay ||
+          s.dayHours !== prev.dayHours ||
           s.galleryAds !== prev.galleryAds
         ) {
           schedule()

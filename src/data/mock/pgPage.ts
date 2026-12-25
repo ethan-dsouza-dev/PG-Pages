@@ -10,9 +10,9 @@ import { MOCK_BOARD_ITEMS, MOCK_BOARDS } from './boards'
 /*
  * Mock PG Page that reproduces specs/mockups/pg-page-desktop-v1.png.
  * Times are relative to `now` so the now indicator always lands mid-timeline.
- * Durations mirror the mockup's bar widths rather than realistic task lengths,
- * scaled into the default 08:00–22:00 day (LP-3.5). Pre-reading starts at 07:30
- * so the timeline shows auto-extend (LP-3.6) out of the box.
+ * Today's timed tasks follow the day sheet in the Figma file "Dec 23 Current":
+ * overlapping pairs sit side by side, and one runs past midnight. Pre-reading
+ * starts at 07:30 so the sheet shows auto-extend (LP-3.6) out of the box.
  */
 
 const goals: Goal[] = [
@@ -47,7 +47,7 @@ export function createMockPage(
         categoryId: 'self-care',
         title: 'Make the bed',
         start: at(offset, 8.25),
-        end: at(offset, 21.75),
+        end: at(offset, 8.75),
         timeZone,
         completed: offset <= 0,
         goalId: 'day-clean-room',
@@ -105,6 +105,25 @@ export function createMockPage(
       completed: true,
       goalId: 'day-read',
     },
+    ...(
+      [
+        ['power-lunch', 'productivity', 'Power Lunch w/ Jake', 11.5, 13],
+        ['clean-kitchen', 'self-care', 'Clean Kitchen', 18, 19.5],
+        ['karaoke', 'leisure', 'Karaoke', 19, 21],
+        ['watch-survivor', 'leisure', 'Watch Survivor', 18, 19.5],
+        ['ethans-party', 'leisure', "Ethan's Party", 20, 25],
+      ] as const
+    ).map(
+      ([id, categoryId, title, from, to]): Task => ({
+        id,
+        categoryId,
+        title,
+        start: at(0, from),
+        end: at(0, to),
+        timeZone,
+        completed: false,
+      }),
+    ),
     // LP-3.11a: kept off the time sheet; listed behind the All Day button.
     {
       id: 'grandma-birthday',
@@ -170,9 +189,9 @@ export function createMockPage(
 
 /** The timeline's tasks, filed into an "Unsorted" folder of their category. */
 const TIMELINE_FOLDERS: Record<CategoryId, string[]> = {
-  productivity: ['f101-assignment', 'weekly-fs-project', 'f101-assignment-2', 'pre-reading', 'pay-rent'],
-  'self-care': ['make-the-bed'],
-  leisure: ['grandma-birthday', 'library-books'],
+  productivity: ['f101-assignment', 'weekly-fs-project', 'f101-assignment-2', 'pre-reading', 'power-lunch', 'pay-rent'],
+  'self-care': ['make-the-bed', 'clean-kitchen'],
+  leisure: ['karaoke', 'watch-survivor', 'ethans-party', 'grandma-birthday', 'library-books'],
 }
 
 /** The mock boards, with the timeline's tasks added to each category's "Unsorted" folder. */

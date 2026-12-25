@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getTimelineWindow } from './timeline'
-import { describeSpan, describeTime, formatDayLabel } from './timelineFormat'
+import { describeSpan, describeTime, formatDayLabel, formatHour, relativeDayName } from './timelineFormat'
 
 const window = getTimelineWindow(new Date('2026-10-10T17:00:00Z'), 'UTC')
 
@@ -13,6 +13,21 @@ describe('formatDayLabel', () => {
     expect(formatDayLabel(new Date('2026-10-10T02:00:00Z'), 'America/New_York')).toBe(
       'October 9th 2026',
     )
+  })
+})
+
+describe('formatHour', () => {
+  it('writes hours as on the axis', () => {
+    expect([0, 8, 12, 15.25, 23, 24].map(formatHour)).toEqual(['12am', '8am', '12pm', '3:15pm', '11pm', '12am'])
+  })
+})
+
+describe('relativeDayName', () => {
+  it('names the days around today and dates the rest', () => {
+    const day = new Date('2026-10-12T00:00:00Z')
+    expect([-1, 0, 1, 2, -2].map((o) => relativeDayName(o, day, 'UTC'))).toEqual([
+      'Yesterday', 'Today', 'Tomorrow', 'Oct 12th', 'Oct 12th',
+    ])
   })
 })
 

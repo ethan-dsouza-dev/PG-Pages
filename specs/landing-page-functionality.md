@@ -53,10 +53,10 @@ Task interactions (§6) apply wherever a task appears: on the time representatio
 ### 3.2 Time range
 - **LP-3.5 Default hours.** The day block runs **8:00 to 22:00** by default.
 - **LP-3.6 Auto-extend.** If any task that day starts before 8:00 or ends after 22:00, the range extends to include it.
-- **LP-3.7 24h toggle.** A checkbox forces the range to the full 24 hours, overriding LP-3.5/3.6.
+- **LP-3.7 Hour arrows.** Two arrows at each end of the hour axis: one shows one more hour, the other hides one. The range stays between midnight and midnight and never hides an hour a task needs (LP-3.6). Saved per browser (LS-5.1). *(Replaces the "Show 24 hours" checkbox.)*
 
 ### 3.3 Navigation
-- **LP-3.8 See Yesterday / See Tomorrow.** Buttons move the day block back/forward one day with a smooth sliding transition (yesterday slides in from one side, tomorrow from the other).
+- **LP-3.8 See Yesterday / See Tomorrow.** Strips above and below the columns move the day block back/forward one day with a smooth sliding transition (yesterday slides in from above, tomorrow from below). Further days are named by date ("See Dec 27th").
 
 ### 3.4 Now indicator
 - **LP-3.9** A thin red horizontal bar marks the current time, positioned proportionally within the day block. It updates as time passes.
@@ -65,9 +65,11 @@ Task interactions (§6) apply wherever a task appears: on the time representatio
 ### 3.5 Tasks on the time representation
 - **LP-3.11 Placement.** Timed tasks render in their category's column at their start/end times. "All Day" and untimed tasks are **not** drawn on the time sheet (see LP-3.11a).
 - **LP-3.11a All Day / untimed tasks.** A button sits **outside** the time sheet. Pressing it shows that day's All Day and untimed tasks. In **Calendar** view they appear Google-Calendar style: an all-day strip at the top of each day, above the hours. *(Resolves LP-OQ-4.)*
+- **LP-3.11b Overlaps.** Each column has room for two tasks side by side. A task takes the first free lane; a third lane appears only for a group of tasks that needs it.
 - **LP-3.12 Social vs. personal.** Unchecked **social** tasks show white text on a darker shade of the category colour; unchecked **personal/private** tasks show black text on a lighter shade.
-- **LP-3.13 Milestones.** A task's milestones render as clickable vertical markers on its bar.
+- **LP-3.13 Milestones.** A task's milestones render as clickable markers across its block or bar.
 - **LP-3.14 Subphases.** A task with subphases renders its bar split into one coloured section per subphase. Clicking a subphase section opens the New/Edit Task window directly on that subphase's editor.
+- **LP-3.16 Deadlines.** Timed tasks longer than 24 hours are not drawn on the day sheet. They are listed in a **Deadlines** panel below it: a bar over the task's whole length with its phase strip and a now line, plus the **Next** due date (the next phase end or milestone) and the **Final** one. A task of up to 24 hours that runs past midnight stays on the sheet, on both days.
 
 ### 3.6 Birthdays
 - **LP-3.15** A "Birthdays" label sits in the day block with a text field beneath it. Names typed there are saved to that date and **repeat annually**. They appear on the matching day in both views.
@@ -93,8 +95,10 @@ Task interactions (§6) apply wherever a task appears: on the time representatio
 
 ## 5. Day actions and reset
 
-- **LP-5.1 Reset Day.** Turns every **Done** (green) task, **day** goal, and theme back to **Unchecked**. **Missed** (red) items stay red. Month (and other longer-horizon) goals are not touched, since they don't reset daily (LP-4.2). *(Resolves LP-OQ-2; the longer-horizon exclusion follows from LP-OQ-6.)*
+- **LP-5.0 Day shown.** Reset Checks, Check All, and Unsort Day apply to the day shown on the sheet and ask *"Are you sure?"* first. Day goals and themes are included only when that day is today.
+- **LP-5.1 Reset Day** (labelled **Reset Checks**). Turns every **Done** (green) task, **day** goal, and theme back to **Unchecked**. **Missed** (red) items stay red. Month (and other longer-horizon) goals are not touched, since they don't reset daily (LP-4.2). *(Resolves LP-OQ-2; the longer-horizon exclusion follows from LP-OQ-6.)*
 - **LP-5.2 Change Reset Time.** Opens a control to set the daily reset time for this PG Page. Default **12:00 am**.
+- **LP-5.4 Unsort Day.** Takes every task on the day's sheet off the schedule. The tasks stay in their folders. All Day and untimed tasks and Deadlines are not touched.
 - **LP-5.3 Automatic reset.** At the reset time each day, tasks, day goals, and themes reset as in Reset Day (LP-5.1). At the reset time on the first day of a new month, month goals reset too (likewise week/year goals at their boundaries). Done → Unchecked; Missed stays red. *(Missed staying red is assumed to match LP-5.1.)* This is the only automatic, time-driven behaviour on the page.
 
 ---
@@ -138,6 +142,13 @@ Right-clicking a task (on the time representation or in a folder) opens a menu w
 
 ### 6.2a Bulk actions
 - **LP-6.12 Select Task(s).** "Select Task(s)" turns on a multi-select mode. The user selects several tasks, then right-clicking any selected task opens the right-click menu (§6.2), and the chosen action applies to **all** selected tasks. Actions that only make sense for one task (e.g. Edit) are greyed out when more than one is selected.
+
+### 6.2b Drag and undo
+- **LP-6.13 Drag and drop.** A task can be dragged from a folder onto a column and time slot, moved around the sheet, and dragged from the sheet onto a folder.
+  - Dropped on the sheet, it starts at that time (snapped to 15 minutes) and keeps its length; a task with no time yet gets one hour. Dropping it in another category's column files it in that category's default folder.
+  - For a repeating task, only that day's occurrence is scheduled; if it has none that day, one is added.
+  - Dropped on a folder, that occurrence leaves the schedule and the task is filed in that folder.
+- **LP-6.14 Undo a check.** Pressing **Z** un-checks the task checked off last. Ignored while typing or while a dialog or menu is open.
 
 ### 6.3 Opening the New Task window
 - **LP-6.11 "+" buttons.** Every "+" on the page opens the New Task window as a popup, **pre-filled based on where it was pressed**:

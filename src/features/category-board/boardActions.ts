@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactElement, type ReactNode } from 'react'
+import { createContext, useContext, type ComponentProps, type ReactElement, type ReactNode } from 'react'
 
 /**
  * What a board on the live page can do beyond toggling chips: a task menu on
@@ -8,6 +8,8 @@ import { createContext, useContext, type ReactElement, type ReactNode } from 're
 export type BoardActions = {
   /** Wraps a chip in its right-click menu. */
   wrapChip: (itemId: string, chip: ReactElement) => ReactNode
+  /** Makes a chip draggable onto the day sheet (LP-6.13). */
+  chipDragProps: (itemId: string) => Pick<ComponentProps<'button'>, 'draggable' | 'onDragStart' | 'onDragEnd'>
   /** Opens the New Task window with this folder filled in. */
   addToFolder: (folderId: string) => void
 }

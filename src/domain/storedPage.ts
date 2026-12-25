@@ -1,4 +1,4 @@
-import type { PGPage } from './types'
+import type { HourRange, PGPage } from './types'
 
 /*
  * LS-3.6: a saved page is checked before it is used. The check is structural
@@ -30,4 +30,11 @@ export function isPGPage(value: unknown): value is PGPage {
     Array.isArray(value.boards) &&
     value.boards.every(hasId)
   )
+}
+
+/** True for whole hours with 0 ≤ startHour < endHour ≤ 24. */
+export function isHourRange(value: unknown): value is HourRange {
+  if (!isObject(value)) return false
+  const { startHour, endHour } = value
+  return Number.isInteger(startHour) && Number.isInteger(endHour) && 0 <= (startHour as number) && (startHour as number) < (endHour as number) && (endHour as number) <= 24
 }

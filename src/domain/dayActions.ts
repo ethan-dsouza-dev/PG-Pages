@@ -20,17 +20,20 @@ export function toggleTask(page: PGPage, taskId: string): PGPage {
   }
 }
 
-/** Marks every day goal and every task overlapping `day` as completed. */
-export function checkAll(page: PGPage, day: Date): PGPage {
-  return setDayCompletion(page, day, true)
+/**
+ * Marks every task overlapping `day` as completed, and every day goal too when
+ * `includeGoals` (day goals belong to the real today, not to whichever day is shown).
+ */
+export function checkAll(page: PGPage, day: Date, includeGoals = true): PGPage {
+  return setDayCompletion(page, day, true, includeGoals ? ['day'] : [])
 }
 
 /**
- * Un-completes every day goal, every theme and every task overlapping `day`
- * (LP-5.1). Month goals reset monthly, so they're untouched.
+ * Un-completes every task overlapping `day` (LP-5.1), and every day goal and
+ * theme when `includeGoals`. Month goals reset monthly, so they're untouched.
  */
-export function resetDay(page: PGPage, day: Date): PGPage {
-  return setDayCompletion(page, day, false, ['day', 'theme'])
+export function resetDay(page: PGPage, day: Date, includeGoals = true): PGPage {
+  return setDayCompletion(page, day, false, includeGoals ? ['day', 'theme'] : [])
 }
 
 // Check All only covers day goals; month goals are never touched by day actions.
@@ -39,7 +42,7 @@ function setDayCompletion(
   page: PGPage,
   day: Date,
   completed: boolean,
-  scopes: GoalScope[] = ['day'],
+  scopes: GoalScope[],
 ): PGPage {
   const bounds = getDayBounds(day, page.timeZone)
   const goals = mapIfChanged(page.goals, (g: Goal) =>

@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-  clampToWindow,
-  getTimelineWindow,
-  getUntimedTasksForDay,
-  getVisibleHours,
-  groupTasksIntoRows,
-  isTimed,
-} from '../../domain/timeline'
+import { deadlineTasks, layoutColumn, sheetTasks, visibleHours } from '../../domain/daySheet'
+import { DEFAULT_HOURS, getTimelineWindow, getUntimedTasksForDay } from '../../domain/timeline'
 import { createMockPage } from './pgPage'
 
 describe('createMockPage', () => {
@@ -18,33 +12,25 @@ describe('createMockPage', () => {
     expect([count('day'), count('month'), count('theme')]).toEqual([5, 5, 1])
   })
 
-  it('lays out the mockup rows in order', () => {
-    // As the timeline does: scheduled, timed, and inside the three visible days.
-    const window = getTimelineWindow(now, 'UTC')
-    const rows = groupTasksIntoRows(
-      page.tasks.filter((t) => !t.unscheduled && isTimed(t) && clampToWindow(t, window) !== null),
-    )
-    expect(rows.map((r) => r[0].title)).toEqual([
-      'Make the bed',
+  const scheduled = page.tasks.filter((t) => !t.unscheduled)
+
+  it('has overlapping tasks on the sheet and multi-day ones under Deadlines', () => {
+    const leisure = sheetTasks(scheduled, now, 'UTC').filter((t) => t.categoryId === 'leisure')
+    const blocks = layoutColumn(leisure, now, DEFAULT_HOURS, 'UTC')
+    expect(blocks.map((b) => [b.task.title, b.lane])).toEqual([
+      ['Watch Survivor', 0],
+      ['Karaoke', 1],
+      ["Ethan's Party", 0],
+    ])
+    expect(deadlineTasks(scheduled, now).map((t) => t.title)).toEqual([
+      'F101 Assignment',
       'F101 Assignment',
       'Weekly FS Project',
-      'F101 Assignment',
-      'Pre-reading',
     ])
-    expect(rows[0]).toHaveLength(3)
-  })
-
-  it('has long tasks running off both edges of the timeline', () => {
-    const window = getTimelineWindow(now, 'UTC')
-    const f101 = clampToWindow(page.tasks.find((t) => t.id === 'f101-assignment')!, window)
-    expect(f101?.startsBefore && f101.endsAfter).toBe(true)
   })
 
   it('auto-extends the default 08:00–22:00 to 07:00 for Pre-reading', () => {
-    expect(getVisibleHours(getTimelineWindow(now, 'UTC'), page.tasks, false)).toEqual({
-      startHour: 7,
-      endHour: 22,
-    })
+    expect(visibleHours(now, scheduled, 'UTC', DEFAULT_HOURS)).toEqual({ startHour: 7, endHour: 22 })
   })
 
   it("has All Day and untimed tasks today, including the boards' daily routines", () => {

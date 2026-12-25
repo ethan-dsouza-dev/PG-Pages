@@ -96,15 +96,15 @@ describe('task context menu', () => {
     await user.click(within(menu).getByRole('menuitem', { name: 'Remove' }))
     expect(screen.queryByRole('button', { name: /^Weekly FS Project, / })).not.toBeInTheDocument()
     expect(storedTask('weekly-fs-project')).toMatchObject({ unscheduled: true })
-    expect(screen.getByRole('region', { name: /Timeline days/ })).toHaveFocus()
+    expect(screen.getByRole('region', { name: 'Deadlines' })).toHaveFocus()
   })
 
   it('greys out Remove for a task that is no longer upcoming', async () => {
     const user = userEvent.setup()
     render(<TimelinePanel />)
+    await user.click(screen.getByRole('button', { name: 'See Yesterday' }))
     // Yesterday's "Make the bed" instance has already ended.
-    const [yesterday] = screen.getAllByRole('button', { name: /^Make the bed, / })
-    const menu = await openMenu(user, yesterday)
+    const menu = await openMenu(user, taskBar('Make the bed'))
 
     const remove = within(menu).getByRole('menuitem', { name: 'Remove' })
     expect(remove).toHaveAttribute('aria-disabled', 'true')
@@ -140,6 +140,6 @@ describe('task context menu', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(storedTask('weekly-fs-project')).toBeUndefined()
     expect(screen.queryByRole('button', { name: /^Weekly FS Project, / })).not.toBeInTheDocument()
-    expect(screen.getByRole('region', { name: /Timeline days/ })).toHaveFocus()
+    expect(screen.getByRole('region', { name: 'Deadlines' })).toHaveFocus()
   })
 })

@@ -1,17 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
-  clampToWindow,
-  createTimeScale,
+  dayFrom,
   DEFAULT_HOURS,
-  FULL_DAY_HOURS,
   getDayBounds,
   getDayHours,
   getTimelineWindow,
   getUntimedTasksForDay,
-  getVisibleHours,
-  groupTasksIntoRows,
   hourOnDay,
-  isTimeVisible,
+  hoursIntoDay,
   overlaps,
 } from './timeline'
 import type { Task } from './types'
@@ -76,6 +72,29 @@ describe('hourOnDay', () => {
   })
 })
 
+describe('hoursIntoDay', () => {
+  it('gives wall-clock hours, clamped to the day', () => {
+    expect(hoursIntoDay(new Date('2026-10-10T09:15:00Z'), UTC_NOW, 'UTC')).toBe(9.25)
+    expect(hoursIntoDay(new Date('2026-10-09T20:00:00Z'), UTC_NOW, 'UTC')).toBe(0)
+    expect(hoursIntoDay(new Date('2026-10-11T00:00:00Z'), UTC_NOW, 'UTC')).toBe(24)
+  })
+
+  it('round-trips with hourOnDay on a DST day', () => {
+    const day = new Date('2026-03-08T16:00:00Z')
+    const time = hourOnDay(day, 10.75, 'America/New_York')
+    expect(time.toISOString()).toBe('2026-03-08T14:45:00.000Z')
+    expect(hoursIntoDay(time, day, 'America/New_York')).toBe(10.75)
+  })
+})
+
+describe('dayFrom', () => {
+  it('counts calendar days in the page zone, across DST', () => {
+    const now = new Date('2026-03-07T17:00:00Z')
+    expect(dayFrom(now, 0, 'America/New_York').toISOString()).toBe('2026-03-07T05:00:00.000Z')
+    expect(dayFrom(now, 2, 'America/New_York').toISOString()).toBe('2026-03-09T04:00:00.000Z')
+  })
+})
+
 describe('getDayHours', () => {
   const day = UTC_NOW
 
@@ -128,97 +147,6 @@ describe('getDayHours', () => {
   })
 })
 
-describe('getVisibleHours', () => {
-  const w = getTimelineWindow(UTC_NOW, 'UTC')
-
-  it('shares one range across the three days: the union of their needs', () => {
-    const earlyYesterday = task({ id: 'y', start: '2026-10-09T05:00:00Z', end: '2026-10-09T09:00:00Z' })
-    const lateTomorrow = task({ id: 't', start: '2026-10-11T21:00:00Z', end: '2026-10-11T23:30:00Z' })
-    expect(getVisibleHours(w, [earlyYesterday, lateTomorrow], false)).toEqual({
-      startHour: 5,
-      endHour: 24,
-    })
-  })
-
-  it('ignores tasks outside the window', () => {
-    const lastWeek = task({ id: 'old', start: '2026-10-01T02:00:00Z', end: '2026-10-01T03:00:00Z' })
-    expect(getVisibleHours(w, [lastWeek], false)).toEqual(DEFAULT_HOURS)
-  })
-
-  it('shows 24 hours when forced, overriding the default and auto-extend', () => {
-    expect(getVisibleHours(w, [], true)).toEqual(FULL_DAY_HOURS)
-  })
-})
-
-describe('createTimeScale', () => {
-  it('gives each full day the same width', () => {
-    const w = getTimelineWindow(UTC_NOW, 'UTC')
-    const x = createTimeScale(w, FULL_DAY_HOURS, 400)
-    expect(x(w.start)).toBe(0)
-    expect(x(w.days[1])).toBe(400)
-    expect(x(w.days[2])).toBe(800)
-    expect(x(w.end)).toBe(1200)
-    expect(x(new Date('2026-10-10T12:00:00Z'))).toBe(600)
-  })
-
-  it('maps 08:00–22:00 onto each day by default', () => {
-    const w = getTimelineWindow(UTC_NOW, 'UTC')
-    const x = createTimeScale(w, DEFAULT_HOURS, 140)
-    expect(x(new Date('2026-10-09T08:00:00Z'))).toBe(0)
-    expect(x(new Date('2026-10-09T15:00:00Z'))).toBe(70)
-    expect(x(new Date('2026-10-10T08:00:00Z'))).toBe(140)
-    expect(x(new Date('2026-10-10T09:00:00Z'))).toBe(150)
-    expect(x(new Date('2026-10-11T22:00:00Z'))).toBe(420)
-  })
-
-  it('collapses hidden hours onto the day edge and clamps outside the window', () => {
-    const w = getTimelineWindow(UTC_NOW, 'UTC')
-    const x = createTimeScale(w, DEFAULT_HOURS, 140)
-    // 23:00 yesterday and 03:00 today both fall in the hidden night between days.
-    expect(x(new Date('2026-10-09T23:00:00Z'))).toBe(140)
-    expect(x(new Date('2026-10-10T03:00:00Z'))).toBe(140)
-    expect(x(new Date('2026-10-01T00:00:00Z'))).toBe(0)
-    expect(x(new Date('2026-10-20T00:00:00Z'))).toBe(420)
-  })
-
-  it('maps an auto-extended range', () => {
-    const w = getTimelineWindow(UTC_NOW, 'UTC')
-    const x = createTimeScale(w, { startHour: 6, endHour: 24 }, 180)
-    expect(x(new Date('2026-10-10T06:00:00Z'))).toBe(180)
-    expect(x(new Date('2026-10-10T15:00:00Z'))).toBe(270)
-    expect(x(new Date('2026-10-11T00:00:00Z'))).toBe(360)
-  })
-
-  it('keeps day boundaries aligned on a DST day (24 hours)', () => {
-    const w = getTimelineWindow(new Date('2026-03-08T16:00:00Z'), 'America/New_York')
-    const x = createTimeScale(w, FULL_DAY_HOURS, 230)
-    expect(x(w.days[2])).toBe(460)
-    // Local noon is 11 real hours into the 23-hour day.
-    expect(x(new Date('2026-03-08T16:00:00Z'))).toBeCloseTo(230 + (230 * 11) / 23)
-  })
-
-  it('maps wall-clock 08:00–22:00 on a DST day', () => {
-    const w = getTimelineWindow(new Date('2026-03-08T16:00:00Z'), 'America/New_York')
-    const x = createTimeScale(w, DEFAULT_HOURS, 140)
-    // 08:00 EDT = 12:00Z, 15:00 EDT = 19:00Z: halfway through the visible day.
-    expect(x(new Date('2026-03-08T12:00:00Z'))).toBe(140)
-    expect(x(new Date('2026-03-08T19:00:00Z'))).toBe(210)
-    expect(x(new Date('2026-03-09T02:00:00Z'))).toBe(280)
-  })
-})
-
-describe('isTimeVisible', () => {
-  const w = getTimelineWindow(UTC_NOW, 'UTC')
-
-  it('is false in hidden hours and outside the window', () => {
-    expect(isTimeVisible(new Date('2026-10-10T12:00:00Z'), w, DEFAULT_HOURS)).toBe(true)
-    expect(isTimeVisible(new Date('2026-10-10T23:00:00Z'), w, DEFAULT_HOURS)).toBe(false)
-    expect(isTimeVisible(new Date('2026-10-10T07:59:00Z'), w, DEFAULT_HOURS)).toBe(false)
-    expect(isTimeVisible(new Date('2026-10-10T23:00:00Z'), w, FULL_DAY_HOURS)).toBe(true)
-    expect(isTimeVisible(new Date('2026-10-12T12:00:00Z'), w, FULL_DAY_HOURS)).toBe(false)
-  })
-})
-
 describe('getUntimedTasksForDay', () => {
   it('returns only All Day and untimed tasks on that day', () => {
     const tasks = [
@@ -228,53 +156,6 @@ describe('getUntimedTasksForDay', () => {
       task({ id: 'next', timing: 'untimed', start: '2026-10-11T00:00:00Z', end: '2026-10-12T00:00:00Z' }),
     ]
     expect(getUntimedTasksForDay(tasks, UTC_NOW, 'UTC').map((t) => t.id)).toEqual(['bday', 'call'])
-  })
-})
-
-describe('clampToWindow', () => {
-  const w = getTimelineWindow(UTC_NOW, 'UTC')
-
-  it('returns a span fully inside the window unchanged', () => {
-    const c = clampToWindow(task({ id: 'a' }), w)
-    expect(c).toEqual({
-      start: new Date('2026-10-10T09:00:00Z'),
-      end: new Date('2026-10-10T10:00:00Z'),
-      startsBefore: false,
-      endsAfter: false,
-    })
-  })
-
-  it('clips a span that runs off both edges', () => {
-    const c = clampToWindow(
-      task({ id: 'b', start: '2026-10-01T00:00:00Z', end: '2026-10-20T00:00:00Z' }),
-      w,
-    )
-    expect(c?.start).toEqual(w.start)
-    expect(c?.end).toEqual(w.end)
-    expect(c?.startsBefore).toBe(true)
-    expect(c?.endsAfter).toBe(true)
-  })
-
-  it('returns null for spans entirely outside the window', () => {
-    expect(
-      clampToWindow(task({ id: 'c', start: '2026-10-01T00:00:00Z', end: '2026-10-02T00:00:00Z' }), w),
-    ).toBeNull()
-    // Touching the edge is not overlapping.
-    expect(
-      clampToWindow(task({ id: 'd', start: '2026-10-12T00:00:00Z', end: '2026-10-12T05:00:00Z' }), w),
-    ).toBeNull()
-  })
-})
-
-describe('groupTasksIntoRows', () => {
-  it('puts a series in one row and keeps first-appearance order', () => {
-    const rows = groupTasksIntoRows([
-      task({ id: 'bed-1', seriesId: 'bed' }),
-      task({ id: 'f101' }),
-      task({ id: 'bed-2', seriesId: 'bed' }),
-      task({ id: 'fs' }),
-    ])
-    expect(rows.map((r) => r.map((t) => t.id))).toEqual([['bed-1', 'bed-2'], ['f101'], ['fs']])
   })
 })
 

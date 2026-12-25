@@ -35,13 +35,31 @@ describe('createDexieRepository', () => {
     const wall = { week: '2026-W49', adIds: ['x', 'y', 'z'] }
     await createDexieRepository(name).save({
       pages: [stored('b', 1), stored('a', 0)],
-      settings: { activePageId: 'b', showFullDay: true, galleryWall: wall },
+      settings: { activePageId: 'b', dayHours: { startHour: 6, endHour: 23 }, galleryWall: wall },
     })
 
     const loaded = await createDexieRepository(name).load()
     expect(loaded.pages.map((p) => p.id)).toEqual(['a', 'b'])
     expect(loaded.pages[1]).toEqual(stored('b', 1))
-    expect(loaded.settings).toEqual({ activePageId: 'b', showFullDay: true, galleryWall: wall })
+    expect(loaded.settings).toEqual({ activePageId: 'b', dayHours: { startHour: 6, endHour: 23 }, galleryWall: wall })
+  })
+
+  it('reads the old "Show 24 hours" setting as a full day, until hours are saved (LS-5.1)', async () => {
+    const name = freshName()
+    const repo = createDexieRepository(name)
+    await repo.load()
+    const raw = new Dexie(name)
+    raw.version(1).stores({ pages: 'id, order', settings: 'key' })
+    await raw.table('settings').put({ key: 'showFullDay', value: true })
+    expect((await repo.load()).settings).toEqual({ dayHours: { startHour: 0, endHour: 24 } })
+
+    await repo.save({ pages: [], settings: { dayHours: { startHour: 9, endHour: 18 } } })
+    expect((await repo.load()).settings).toEqual({ dayHours: { startHour: 9, endHour: 18 } })
+
+    await raw.table('settings').put({ key: 'dayHours', value: { startHour: 9, endHour: 40 } })
+    await raw.table('settings').delete('showFullDay')
+    expect((await repo.load()).settings).toEqual({})
+    raw.close()
   })
 
   it('skips an unreadable page and leaves it in storage', async () => {
