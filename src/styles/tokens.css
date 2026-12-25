@@ -32,6 +32,10 @@
   --palette-ink-900: #111111;
   --palette-ink-900-a40: rgb(17 17 17 / 0.4);
   --palette-white: #ffffff;
+  /* Header and footer banners, from the Figma file "Dec 23 Current". */
+  --palette-teal-300: #5cd0be;
+  --palette-yellow-200: #fff393;
+  --palette-grey-600: #777782;
   /* Ad gallery. TODO(OQ-8): exact values. */
   --palette-teal-500: #00c4bc;
   --palette-olive-700: #7a6a3a;
@@ -54,12 +58,12 @@
   --palette-grey-300-a50: rgb(217 217 217 / 0.5);
   --palette-blush-100: #f9ddd4;
   --palette-brown-700: #733d19;
-  --palette-red-800: #b00000;
   --palette-brown-500: #8f6440;
 
   /* TODO(OQ-5): swap in the display and body font families once chosen. */
   --palette-font-display: system-ui, 'Segoe UI', Roboto, sans-serif;
   --palette-font-body: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --palette-font-rounded: 'Capriola', system-ui, 'Segoe UI', Roboto, sans-serif;
   /* TODO(OQ-12): is the ad caption serif deliberate, or chosen per advertiser? */
   --palette-font-serif: 'Bodoni Moda', 'Didot', 'Bodoni 72', Georgia, 'Times New Roman', serif;
 }
@@ -75,6 +79,7 @@
   /* Surfaces */
   --color-surface-page: var(--palette-yellow-500);
   --color-surface-panel: var(--palette-grey-300);
+  --color-surface-header: var(--palette-teal-300);
   /* Neutral page background; shows as the white gaps between stacked sections. */
   --color-surface-base: var(--palette-white);
 
@@ -102,8 +107,9 @@
   --color-phase-gap: var(--palette-white);
 
   /* Page footer */
-  --color-surface-footer: var(--palette-red-800);
-  --color-text-on-footer: var(--palette-white);
+  --color-surface-footer: var(--palette-yellow-200);
+  /* "Pidgey can help!" on the footer. */
+  --color-text-pidgey-on-footer: var(--palette-grey-600);
 
   /* Day sheet. The column and pill colors are set per theme, like the boards'. */
   --color-surface-sheet-header: var(--palette-grey-100);
@@ -153,6 +159,8 @@
   /* Typography */
   --font-display: var(--palette-font-display);
   --font-body: var(--palette-font-body);
+  /* The banner's links and Pidgey's speech bubbles. */
+  --font-banner: var(--palette-font-rounded);
   --font-caption: var(--palette-font-serif);
 
   /* Effects */
@@ -163,6 +171,13 @@
   /* Type scale at the 1440px reference width */
   --text-title: 4rem;
   --text-title--line-height: 1.05;
+  /* The banner's type follows --banner-unit, with floors that keep it readable. */
+  --text-banner-title: calc(70 * var(--banner-unit));
+  --text-banner-title--line-height: 1.21;
+  --text-banner-nav: max(1rem, calc(26 * var(--banner-unit)));
+  --text-banner-nav--line-height: 1.25;
+  --text-banner-bubble: max(0.75rem, calc(18 * var(--banner-unit)));
+  --text-banner-bubble--line-height: 1.25;
   --text-section: 1.75rem;
   --text-section--line-height: 1.25;
   --text-nav: 1.625rem;
@@ -184,18 +199,22 @@
 
   /* Layout */
   --container-page: 85.625rem;
+  /* The day sheet, centered under the banner. */
+  --container-sheet: 58rem;
   /* White gap between stacked sections (bg-surface-base showing through). */
   --spacing-section-gap: 3rem;
   /* Height of the gallery's teal ceiling and floor bands. */
   --spacing-gallery-trim: 7.5rem;
-  /* Page footer height at 1440px (about 370px in the mockup). */
-  --spacing-footer: 23rem;
-  /* Narrow measure that makes the footer's page name wrap onto two lines. */
-  --container-footer-name: 14rem;
 }
 
 /* ---------- Tier 3: component ---------- */
 :root {
+  /*
+   * One pixel of the banner's 2426px-wide Figma frame. The banner is a size
+   * container, so its artwork and type scale together, within readable limits.
+   */
+  --banner-unit: clamp(0.0375rem, calc(100cqi / 2426), 0.0625rem);
+
   /*
    * PictureFrame border. In the mockup every frame has the same thickness no
    * matter its size, so it scales with the wall (the nearest size container),
