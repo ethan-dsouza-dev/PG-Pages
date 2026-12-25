@@ -9,6 +9,14 @@ import { PGPageView } from './PGPageView'
 const pressed = (name: string | RegExp) =>
   screen.getByRole('button', { name }).getAttribute('aria-pressed')
 
+/** Under Deadlines, on the tab that may be closed. */
+const deadlinePressed = (name: RegExp) =>
+  within(document.getElementById('deadlines-title')!.closest('section')!)
+    .getByRole('button', { name, hidden: true })
+    .getAttribute('aria-pressed')
+
+const openTab = (user: ReturnType<typeof userEvent.setup>, name: string) => user.click(screen.getByRole('tab', { name }))
+
 describe('PGPageView', () => {
   beforeEach(() => {
     usePGPageStore.setState(collectionOf(createMockPage()))
@@ -80,6 +88,7 @@ describe('PGPageView', () => {
   it('Check All and Reset Checks ask first, then act on today and its day goals only', async () => {
     const user = userEvent.setup()
     render(<PGPageView />)
+    await openTab(user, 'Goals & Values')
     const day = screen.getByRole('region', { name: 'Goals for the day' })
     // Every button in the section except the trailing "+" placeholder.
     const dayChips = () => within(day).getAllByRole('button').filter((b) => b.hasAttribute('aria-pressed'))
@@ -94,13 +103,13 @@ describe('PGPageView', () => {
 
     await confirm('Check All', 'Check All')
     for (const chip of dayChips()) expect(chip).toHaveAttribute('aria-pressed', 'true')
-    expect(pressed(/^Weekly FS Project, /)).toBe('true')
+    expect(deadlinePressed(/^Weekly FS Project, /)).toBe('true')
     expect(pressed(/^Power Lunch/)).toBe('true')
     expect(pressed('Pass F101')).toBe('false')
 
     await confirm('Reset Checks', 'Reset Checks')
     for (const chip of dayChips()) expect(chip).toHaveAttribute('aria-pressed', 'false')
-    expect(pressed(/^Weekly FS Project, /)).toBe('false')
+    expect(deadlinePressed(/^Weekly FS Project, /)).toBe('false')
     expect(pressed(/^Pre-reading, /)).toBe('false')
     // Completed month goals and yesterday's tasks are untouched.
     expect(pressed('Gym 12 times')).toBe('true')
@@ -115,7 +124,23 @@ describe('PGPageView', () => {
     await user.click(screen.getByRole('button', { name: 'Check All' }))
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Check All' }))
     expect(pressed(/^Make the bed, /)).toBe('true')
+    await openTab(user, 'Goals & Values')
     expect(pressed('Clean your room')).toBe('false')
+  })
+
+  it('puts the goals on the second tab of the folder, Special Tasks first (LP-3.18)', async () => {
+    const user = userEvent.setup()
+    render(<PGPageView />)
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Special Tasks', 'Goals & Values'])
+    expect(screen.getByRole('region', { name: 'Deadlines' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Goals for the day' })).not.toBeInTheDocument()
+
+    await openTab(user, 'Goals & Values')
+    const panel = screen.getByRole('tabpanel', { name: 'Goals & Values' })
+    expect(within(panel).getByRole('region', { name: 'Goals for the day' })).toBeInTheDocument()
+    expect(within(panel).getByRole('region', { name: 'Themes and Values for the month' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Deadlines' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Change Reset Time' })).toBeInTheDocument()
   })
 
   it('renders Select Task(s) as a placeholder', () => {

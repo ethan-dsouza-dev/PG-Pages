@@ -16,7 +16,7 @@ type GoalSectionProps = {
   hideWhenEmpty?: boolean
 }
 
-/** A heading and a 4-column grid of goal chips ending in a "+" chip. */
+/** A heading and a grid of goal chips (4 columns, 2 when narrow) ending in a "+" chip. */
 export function GoalSection({ title, scope, addLabel, hideWhenEmpty = false }: GoalSectionProps) {
   const headingId = useId()
   const all = useGoals(scope)
@@ -37,7 +37,7 @@ export function GoalSection({ title, scope, addLabel, hideWhenEmpty = false }: G
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-5">
       <SectionHeading id={headingId}>{title}</SectionHeading>
-      <ul className="grid grid-cols-4 gap-x-4 gap-y-5">
+      <ul className="grid grid-cols-2 gap-x-4 @2xl:grid-cols-4 gap-y-5">
         {goals.map((goal) => (
           <li key={goal.id}>
             <GoalMenu goal={goal}>

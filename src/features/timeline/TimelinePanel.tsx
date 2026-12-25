@@ -1,6 +1,8 @@
-import { useRef, useState } from 'react'
+import { TZDate } from '@date-fns/tz'
+import { format } from 'date-fns'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { deadlineTasks, sheetTasks } from '../../domain/daySheet'
-import { dayFrom, getTimelineWindow, getUntimedTasksForDay } from '../../domain/timeline'
+import { dayFrom, getTimelineWindow } from '../../domain/timeline'
 import { relativeDayName } from '../../domain/timelineFormat'
 import type { Task } from '../../domain/types'
 import {
@@ -9,19 +11,27 @@ import {
   usePageMeta,
   usePGPageActions,
   useScheduledTasks,
+  useTasks,
   useTaskWindowActions,
 } from '../../store/pgPageStore'
-import { AddChip } from '../../ui'
+import { AddChip, FolderTabs } from '../../ui'
 import { DaySheet } from './DaySheet'
 import { DeadlinesPanel } from './DeadlinesPanel'
 import { DeleteTaskDialog } from './DeleteTaskDialog'
+import { useMoveNotice } from './moveNotice'
 import { SheetHeader } from './SheetHeader'
+import { SpecialTasks } from './SpecialTasks'
 import type { TaskHandlers } from './types'
 import { useUndoCheck } from './useUndoCheck'
 
-/** The time representation (LP-3): the day sheet under its header, Add Timed Task, and Deadlines. */
-export function TimelinePanel() {
+/**
+ * The time representation (LP-3): the day sheet under its header, Add Timed
+ * Task, and the folder with the Special Tasks tab, which follows the day shown,
+ * and the Goals & Values tab, filled by `goals`.
+ */
+export function TimelinePanel({ goals }: { goals?: ReactNode }) {
   const { timeZone } = usePageMeta()
+  const allTasks = useTasks()
   const tasks = useScheduledTasks()
   const categories = useCategories()
   const columns = useBoards().flatMap((b) => categories[b.categoryId] ?? [])
@@ -40,6 +50,14 @@ export function TimelinePanel() {
   const deleteRegion = useRef<HTMLElement | null>(null)
 
   const { openTaskWindow } = useTaskWindowActions()
+  useEffect(
+    () =>
+      useMoveNotice.subscribe(({ notice }) => {
+        if (notice) setAnnouncement(`${notice.title} moved to ${format(new TZDate(notice.start, timeZone), 'MMM do')}`)
+      }),
+    [timeZone],
+  )
+
   const handlers: TaskHandlers = {
     // TW-1.4: clicking a phase opens the task in the window, slid to that subphase.
     onOpenPhase: (task, phase) =>
@@ -56,14 +74,13 @@ export function TimelinePanel() {
   const nameOf = (o: number) => relativeDayName(o, dayFrom(anchor, o, timeZone), timeZone)
 
   return (
-    <section aria-labelledby="timeline-date" className="flex flex-col gap-6">
-      <div className="border-3 border-border-strong">
+    <div className="flex flex-col gap-6">
+      <section aria-labelledby="timeline-date" className="border-3 border-border-strong">
         <SheetHeader
           day={day}
           dayName={nameOf(offset)}
           isToday={offset === 0}
           timeZone={timeZone}
-          untimedTasks={getUntimedTasksForDay(tasks, day, timeZone)}
           sheetCount={sheetTasks(tasks, day, timeZone).length}
           onAnnounce={setAnnouncement}
         />
@@ -82,7 +99,7 @@ export function TimelinePanel() {
           onAnnounce={setAnnouncement}
           {...handlers}
         />
-      </div>
+      </section>
 
       <div className="flex items-center justify-end gap-4">
         <span aria-hidden="true" className="text-label">
@@ -95,7 +112,25 @@ export function TimelinePanel() {
         />
       </div>
 
-      <DeadlinesPanel tasks={deadlineTasks(tasks, window.start)} now={anchor} window={window} {...handlers} />
+      {/* A little wider than the sheet on both sides, as in the design. */}
+      <div className="-mx-[5.3%]">
+        <FolderTabs
+          label="Tasks and goals"
+          tabs={[
+            {
+              id: 'special-tasks',
+              label: 'Special Tasks',
+              content: (
+                <div className="flex flex-col gap-3.5">
+                  <SpecialTasks tasks={allTasks} day={day} dayName={nameOf(offset)} window={window} onRequestDelete={handlers.onRequestDelete} />
+                  <DeadlinesPanel tasks={deadlineTasks(tasks, window.start)} now={anchor} window={window} {...handlers} />
+                </div>
+              ),
+            },
+            { id: 'goals-and-values', label: 'Goals & Values', content: goals },
+          ]}
+        />
+      </div>
 
       <p role="status" className="sr-only">
         {announcement}
@@ -116,6 +151,6 @@ export function TimelinePanel() {
           else deleteRegion.current?.focus()
         }}
       />
-    </section>
+    </div>
   )
 }

@@ -19,7 +19,7 @@ export type WallSlot = {
 }
 
 export const WALL = {
-  /** Height of the grey wall between the teal bands (576px at 1440). */
+  /** Height of the blush wall between the black bands (576px at 1440). */
   heightCqi: 42,
   /**
    * Tallest a frame may be, border included (376px at 1440, the mockup's frames).

@@ -106,12 +106,6 @@ export function getDayHours(
   return { startHour, endHour }
 }
 
-/** That day's All Day and untimed tasks, in fixture order (LP-3.11a). */
-export function getUntimedTasksForDay(tasks: Task[], day: Date, timeZone: string): Task[] {
-  const bounds = getDayBounds(day, timeZone)
-  return tasks.filter((task) => !isTimed(task) && overlaps(task, bounds))
-}
-
 /** Midnight-to-midnight bounds of the day containing `day`, in `timeZone`. */
 export function getDayBounds(day: Date, timeZone: string): { start: Date; end: Date } {
   const start = startOfDay(new TZDate(day, timeZone))

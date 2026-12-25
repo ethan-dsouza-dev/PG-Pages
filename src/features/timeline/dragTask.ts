@@ -31,8 +31,12 @@ export function endDrag(): void {
   useDragStore.setState({ drag: null, overFolder: null })
 }
 
-/** Props that make an element drag `task`. A chip passes only its `key`; a block on the sheet also its `taskId`. */
-export function dragTaskProps(task: Task, source: DragSource) {
+/**
+ * Props that make an element drag `task`. A board chip passes only its `key`;
+ * anything standing for one occurrence also its `taskId`. `toScale` says the
+ * element is drawn on the sheet's hour scale, so where it was grabbed counts.
+ */
+export function dragTaskProps(task: Task, source: DragSource, toScale = source.taskId !== undefined) {
   return {
     draggable: true,
     onDragStart: (event: DragEvent<HTMLElement>) => {
@@ -44,7 +48,7 @@ export function dragTaskProps(task: Task, source: DragSource) {
           ...source,
           title: task.title,
           hours: dropDurationMs(task) / 3_600_000,
-          grabHours: source.taskId ? (event.clientY - top) / SHEET.rowHeight : 0,
+          grabHours: toScale ? (event.clientY - top) / SHEET.rowHeight : 0,
         },
       })
     },
