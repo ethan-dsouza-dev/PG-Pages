@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseBooleanFlag } from './flags'
+import { parseBooleanFlag } from './parseFlag'
 
 describe('parseBooleanFlag', () => {
   it('reads truthy values in any case', () => {
