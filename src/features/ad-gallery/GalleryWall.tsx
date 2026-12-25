@@ -16,7 +16,7 @@ type GalleryWallProps = {
   onVisible?: (ad: Ad) => void
 }
 
-/** The grey wall with ads hung salon style, per the slots in `layout.ts`. */
+/** The blush wall with ads hung salon style, per the slots in `layout.ts`. */
 export function GalleryWall({ ads, onOpenAd, frameRef }: GalleryWallProps) {
   const hang = hangFrames(ads.length)
 

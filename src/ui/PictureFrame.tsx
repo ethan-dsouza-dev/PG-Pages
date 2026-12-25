@@ -6,7 +6,7 @@ type PictureFrameProps = {
   children: ReactNode
   /** Width over height of the picture. The opening keeps this shape before the image loads. */
   aspectRatio: number
-  /** Optional line set just above the frame, aligned with the picture's left edge. */
+  /** Optional single line set just above the frame, aligned with the picture's left edge. Cut short if it doesn't fit. */
   caption?: ReactNode
   className?: string
 }
@@ -20,7 +20,7 @@ export function PictureFrame({ children, aspectRatio, caption, className }: Pict
   return (
     <figure className={cx('relative m-0', className)}>
       {caption != null && (
-        <figcaption className="absolute inset-x-(--frame-border) bottom-full mb-2 font-caption text-caption text-text-caption">
+        <figcaption className="absolute inset-x-(--frame-border) bottom-full mb-2 truncate font-caption text-caption text-text-caption">
           {caption}
         </figcaption>
       )}

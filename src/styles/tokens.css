@@ -24,14 +24,17 @@
   --palette-yellow-500: #e3d500;
   --palette-grey-300: #d9d9d9;
   --palette-rose-300: #cfa9a8;
-  --palette-rust-600: #b4532a;
-  --palette-brown-900: #52221e;
+  --palette-rust-600: #b25327;
+  --palette-brown-900: #52231d;
   --palette-green-500: #3dae2b;
   --palette-tan-400: #b08058;
   --palette-red-600: #e00000;
   --palette-ink-900: #111111;
   --palette-ink-900-a40: rgb(17 17 17 / 0.4);
   --palette-white: #ffffff;
+  --palette-black: #000000;
+  /* The page, sampled from the Figma file "Dec 23 Current". */
+  --palette-cream-100: #eeebda;
   /* Header and footer banners, from the Figma file "Dec 23 Current". */
   --palette-teal-300: #5cd0be;
   --palette-yellow-200: #fff393;
@@ -39,25 +42,27 @@
   /* Ad gallery. TODO(OQ-8): exact values. */
   --palette-teal-500: #00c4bc;
   --palette-olive-700: #7a6a3a;
-  /* Category boards and footer (brief 09). TODO(OQ-8): exact values. */
-  --palette-board-productivity-hue: #f44a4a;
-  --palette-board-productivity-panel: #fcd0d0;
-  --palette-board-self-care-hue: #4fd6cf;
-  --palette-board-self-care-panel: #cdf1ef;
-  --palette-board-leisure-hue: #ebe04f;
-  --palette-board-leisure-panel: #f7f2bd;
+  /* Category boards, solved from the Figma file's translucent layers over the cream page. */
+  --palette-board-productivity-hue: #fa4444;
+  --palette-board-productivity-panel: #efbeb0;
+  --palette-board-self-care-hue: #3ccdc0;
+  --palette-board-self-care-panel: #bee3d3;
+  --palette-board-leisure-hue: #e3d83b;
+  --palette-board-leisure-panel: #ebe6af;
   /* Day sheet and Deadlines, sampled from the Figma file "Dec 23 Current". */
-  --palette-sheet-pink: #f4cbca;
-  --palette-sheet-aqua: #a0f7e6;
-  --palette-sheet-yellow: #fdf29f;
-  --palette-pill-red: #e8534d;
-  --palette-pill-teal: #639f96;
-  --palette-pill-olive: #b5ab36;
+  --palette-sheet-pink: #fdc9c9;
+  --palette-sheet-aqua: #82fae6;
+  --palette-pill-red: #fa4444;
+  --palette-pill-teal: #48a798;
+  --palette-pill-olive: #b9ac02;
   --palette-grey-100: #ebebeb;
-  --palette-stone-300: #dddbcf;
-  --palette-grey-300-a50: rgb(217 217 217 / 0.5);
-  --palette-blush-100: #f9ddd4;
-  --palette-brown-700: #733d19;
+  --palette-stone-300: #dddbcd;
+  --palette-grey-300-a40: rgb(217 217 217 / 0.4);
+  --palette-blush-100: #fedcd2;
+  --palette-brown-700: #7e3b0b;
+  --palette-plum-200: #e6bcdc;
+  --palette-plum-400: #d489c5;
+  --palette-plum-800: #54294c;
   --palette-brown-500: #8f6440;
 
   /* TODO(OQ-5): swap in the display and body font families once chosen. */
@@ -77,15 +82,15 @@
 
 @theme inline {
   /* Surfaces */
-  --color-surface-page: var(--palette-yellow-500);
+  --color-surface-page: var(--palette-cream-100);
   --color-surface-panel: var(--palette-grey-300);
   --color-surface-header: var(--palette-teal-300);
-  /* Neutral page background; shows as the white gaps between stacked sections. */
+  /* White controls and popups on top of the page. */
   --color-surface-base: var(--palette-white);
 
-  /* Ad gallery. TODO(OQ-8): eyeballed. */
-  --color-surface-gallery-trim: var(--palette-teal-500);
-  --color-surface-gallery-wall: var(--palette-grey-300);
+  /* Ad gallery */
+  --color-surface-gallery-trim: var(--palette-black);
+  --color-surface-gallery-wall: var(--palette-blush-100);
   --color-frame: var(--palette-olive-700);
   --color-text-caption: var(--palette-ink-900);
 
@@ -116,13 +121,18 @@
   --color-surface-sheet-axis: var(--palette-stone-300);
   --color-surface-sheet-control: var(--palette-grey-300);
   /* The See Yesterday / See Tomorrow strips, over the columns. */
-  --color-sheet-strip: var(--palette-grey-300-a50);
+  --color-sheet-strip: var(--palette-grey-300-a40);
   --color-sheet-column: var(--sheet-column);
   --color-sheet-pill: var(--sheet-pill);
 
-  /* Deadlines */
-  --color-surface-deadlines: var(--palette-blush-100);
-  --color-deadlines-title: var(--palette-brown-700);
+  /* The Special Tasks / Goals & Values folder, and the boxes on its first tab. */
+  --color-surface-folder: var(--palette-yellow-200);
+  --color-folder-tab-inactive: var(--palette-pill-olive);
+  --color-surface-task-box: var(--palette-blush-100);
+  --color-task-box-title: var(--palette-brown-700);
+  --color-surface-bin: var(--palette-plum-200);
+  --color-bin-title: var(--palette-plum-800);
+  --color-bin-note: var(--palette-plum-400);
 
   /* Tasks */
   --color-task-todo: var(--palette-rust-600);
@@ -201,9 +211,9 @@
   --container-page: 85.625rem;
   /* The day sheet, centered under the banner. */
   --container-sheet: 58rem;
-  /* White gap between stacked sections (bg-surface-base showing through). */
+  /* Gap between stacked sections (the page showing through). */
   --spacing-section-gap: 3rem;
-  /* Height of the gallery's teal ceiling and floor bands. */
+  /* Height of the gallery's black ceiling and floor bands. */
   --spacing-gallery-trim: 7.5rem;
 }
 
@@ -268,11 +278,11 @@
  * to the BoardTheme union in src/domain/types.ts. Components never change.
  */
 [data-board-theme] {
-  --board-ring: color-mix(in srgb, var(--board-hue) 72%, transparent);
+  --board-ring: color-mix(in srgb, var(--board-hue) 81%, transparent);
   --board-panel: var(--board-panel-tint);
-  --group-ring: color-mix(in srgb, var(--board-hue) 72%, transparent);
-  --group-panel: color-mix(in srgb, var(--board-hue) 14%, transparent);
-  --board-lane: color-mix(in srgb, var(--board-hue) 26%, transparent);
+  --group-ring: color-mix(in srgb, var(--board-hue) 84%, transparent);
+  --group-panel: color-mix(in srgb, var(--board-hue) 15%, transparent);
+  --board-lane: color-mix(in srgb, var(--board-hue) 29%, transparent);
 }
 
 [data-board-theme='productivity'] {
@@ -292,6 +302,6 @@
 [data-board-theme='leisure'] {
   --board-hue: var(--palette-board-leisure-hue);
   --board-panel-tint: var(--palette-board-leisure-panel);
-  --sheet-column: var(--palette-sheet-yellow);
+  --sheet-column: var(--palette-yellow-200);
   --sheet-pill: var(--palette-pill-olive);
 }

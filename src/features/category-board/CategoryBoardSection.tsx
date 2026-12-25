@@ -18,7 +18,7 @@ import { Board } from './Board'
 import { BoardActionsContext, type BoardActions } from './boardActions'
 
 /**
- * One board in the page stack: a full-bleed section (the white page surface
+ * One board in the page stack: a full-bleed section (the cream page surface
  * shows around the board) labelled by the board's title. The board's category
  * decides its theme.
  */
