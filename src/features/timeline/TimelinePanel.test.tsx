@@ -1,5 +1,7 @@
+import { TZDate } from '@date-fns/tz'
 import { createEvent, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { format } from 'date-fns'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMockPage } from '../../data/mock/pgPage'
 import { activePage, collectionOf } from '../../domain/pages'
@@ -14,6 +16,8 @@ import { TimelinePanel } from './TimelinePanel'
 const sheet = () => screen.getByRole('region', { name: 'Day schedule' })
 const column = (name: string) => within(sheet()).getByRole('group', { name })
 const deadlines = () => screen.getByRole('region', { name: 'Deadlines' })
+const untimedBox = () => screen.getByRole('region', { name: 'Untimed Tasks (Unsorted)' })
+const allDayBox = () => screen.getByRole('region', { name: 'All-Day Task (Reminders)' })
 const block = (title: string) => within(sheet()).getByRole('button', { name: new RegExp(`^${title}, `) })
 const hoursShown = () => within(screen.getByRole('list', { name: 'Hours shown' })).getAllByRole('listitem').map((li) => li.textContent)
 
@@ -195,22 +199,67 @@ describe('TimelinePanel', () => {
     }
   })
 
-  it('keeps All Day and untimed tasks off the sheet and lists them in the All Day popover', async () => {
+  it('lists untimed, unscheduled and all-day tasks in boxes that follow the day shown (LP-3.11a)', async () => {
     const user = userEvent.setup()
     render(<TimelinePanel />)
     expect(within(sheet()).queryByRole('button', { name: /birthday|Pay rent/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Special Tasks' })).toHaveAttribute('aria-selected', 'true')
 
-    // The boards' daily routines are on today's schedule too, so the count depends on the weekday.
-    const allDay = screen.getByRole('button', { name: /^All Day \(\d+\)$/ })
-    await user.click(allDay)
-    const popover = screen.getByRole('dialog', { name: /All Day: Today/ })
-    expect(popover).toHaveTextContent("Grandma's birthday")
-    expect(popover).toHaveTextContent('Pay rent, done')
-    expect(popover).not.toHaveTextContent('Return library books')
+    const untimedOn = (day: string) => within(within(untimedBox()).getByRole('list', { name: day }))
+    expect(untimedOn('Today').getByRole('button', { name: 'Pay rent, no set time, done' })).toBeInTheDocument()
+    expect(untimedOn('Today').queryByRole('button', { name: /library books/ })).not.toBeInTheDocument()
+    expect(within(allDayBox()).getByRole('button', { name: "Grandma's birthday, all day, to do" })).toBeInTheDocument()
+    const offSchedule = () => within(within(untimedBox()).getByRole('list', { name: 'Not on the schedule' })).getAllByRole('listitem').length
+    const before = offSchedule()
+    expect(before).toBeGreaterThan(0)
 
-    await user.keyboard('{Escape}')
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(allDay).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'See Tomorrow' }))
+    expect(untimedOn('Tomorrow').getByRole('button', { name: /^Return library books, / })).toBeInTheDocument()
+    expect(untimedOn('Tomorrow').queryByRole('button', { name: /^Pay rent/ })).not.toBeInTheDocument()
+    expect(allDayBox()).toHaveTextContent('No all-day tasks.')
+    expect(offSchedule()).toBe(before)
+  })
+
+  it('checks a task in a box, and drags it onto the sheet', async () => {
+    const user = userEvent.setup()
+    render(<TimelinePanel />)
+    const rent = () => within(untimedBox()).getByRole('button', { name: /^Pay rent, / })
+    await user.click(rent())
+    expect(rent()).toHaveAttribute('aria-pressed', 'false')
+
+    // Grabbed low on the chip, which must not count as hours into the task.
+    const event = createEvent.dragStart(rent(), { dataTransfer: { setData: () => {}, effectAllowed: '' } })
+    Object.defineProperty(event, 'clientY', { value: 30 })
+    fireEvent(rent(), event)
+    drag('dragOver', column('Productivity'), 3 * SHEET.rowHeight)
+    drag('drop', column('Productivity'), 3 * SHEET.rowHeight)
+    expect(block('Pay rent')).toHaveAccessibleName(/10:00 AM today to 11:00 AM today/)
+    expect(within(untimedBox()).queryByRole('button', { name: /^Pay rent/ })).not.toBeInTheDocument()
+  })
+
+  it('moves tasks dropped on the Tomorrow Bin to the next day (LP-3.17)', async () => {
+    const user = userEvent.setup()
+    render(<TimelinePanel />)
+    const { timeZone } = usePGPageStore.getState().pages[0]
+    const bin = screen.getByRole('region', { name: 'Tomorrow Bin' })
+
+    drag('dragOver', bin)
+    expect(bin).not.toHaveAttribute('data-drop-over')
+
+    drag('dragStart', block('Karaoke'))
+    drag('dragOver', bin)
+    expect(bin).toHaveAttribute('data-drop-over')
+    drag('drop', bin)
+    expect(bin).not.toHaveAttribute('data-drop-over')
+    expect(within(sheet()).queryByRole('button', { name: /^Karaoke, / })).not.toBeInTheDocument()
+    const tomorrow = format(new TZDate(dayFrom(new Date(), 1, timeZone), timeZone), 'MMM do')
+    expect(screen.getByRole('status')).toHaveTextContent(`Karaoke moved to ${tomorrow}`)
+
+    drag('dragStart', within(untimedBox()).getByRole('button', { name: /^Pay rent, / }))
+    drag('drop', bin)
+    await user.click(screen.getByRole('button', { name: 'See Tomorrow' }))
+    expect(block('Karaoke')).toHaveAccessibleName(/7:00 PM tomorrow to 9:00 PM tomorrow/)
+    expect(within(untimedBox()).getByRole('list', { name: 'Tomorrow' })).toHaveTextContent('Pay rent')
   })
 
   it('hides the now indicator outside the visible hours', () => {

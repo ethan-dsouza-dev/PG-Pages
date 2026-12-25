@@ -44,6 +44,8 @@ type PGPageState = pages.PageCollection & {
   placeOnSheet: (source: schedule.DragSource, slot: schedule.SheetSlot, now?: Date) => void
   /** LP-6.13: drops a block from the sheet back on a folder. */
   returnToFolder: (taskId: string, folderId: string) => void
+  /** LP-3.17: moves an occurrence to the next day. Returns its new start (ISO), or null for an unknown task. */
+  moveToNextDay: (source: schedule.DragSource, now?: Date) => string | null
   /** LP-5.2: change the page's daily reset time ("HH:mm"). */
   setResetTime: (resetTime: string, now: Date) => void
   /** LP-5.3: run the automatic daily reset if the reset time passed since the last one. */
@@ -143,6 +145,15 @@ export const usePGPageStore = create<PGPageState>()((set) => {
     placeOnSheet: (source, slot, now = new Date()) =>
       onActive((p) => schedule.placeOnSheet(p, source, slot, { now })),
     returnToFolder: (taskId, folderId) => onActive((p) => schedule.returnToFolder(p, taskId, folderId)),
+    moveToNextDay: (source, now = new Date()) => {
+      let start: string | null = null
+      onActive((p) => {
+        const next = schedule.moveToNextDay(p, source, now)
+        start = next.tasks.find((t, i) => t !== p.tasks[i])?.start ?? null
+        return next
+      })
+      return start
+    },
     setResetTime: (resetTime, now) => onActive((p) => dailyReset.changeResetTime(p, resetTime, now)),
     // Every page resets at its own reset time, shown or not.
     runDailyResetIfDue: (now) =>
@@ -283,6 +294,7 @@ export function usePGPageActions() {
       undoLastCheck: s.undoLastCheck,
       placeOnSheet: s.placeOnSheet,
       returnToFolder: s.returnToFolder,
+      moveToNextDay: s.moveToNextDay,
       setResetTime: s.setResetTime,
       unscheduleTask: s.unscheduleTask,
       deleteTask: s.deleteTask,

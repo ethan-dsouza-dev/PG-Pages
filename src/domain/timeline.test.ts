@@ -5,7 +5,6 @@ import {
   getDayBounds,
   getDayHours,
   getTimelineWindow,
-  getUntimedTasksForDay,
   hourOnDay,
   hoursIntoDay,
   overlaps,
@@ -144,18 +143,6 @@ describe('getDayHours', () => {
     // 11:00 UTC is 07:00 in New York.
     const t = task({ id: 'ny', start: '2026-10-10T11:00:00Z', end: '2026-10-10T14:00:00Z' })
     expect(getDayHours(day, [t], 'America/New_York')).toEqual({ startHour: 7, endHour: 22 })
-  })
-})
-
-describe('getUntimedTasksForDay', () => {
-  it('returns only All Day and untimed tasks on that day', () => {
-    const tasks = [
-      task({ id: 'timed' }),
-      task({ id: 'bday', timing: 'all-day', start: '2026-10-10T00:00:00Z', end: '2026-10-11T00:00:00Z' }),
-      task({ id: 'call', timing: 'untimed', start: '2026-10-10T00:00:00Z', end: '2026-10-11T00:00:00Z' }),
-      task({ id: 'next', timing: 'untimed', start: '2026-10-11T00:00:00Z', end: '2026-10-12T00:00:00Z' }),
-    ]
-    expect(getUntimedTasksForDay(tasks, UTC_NOW, 'UTC').map((t) => t.id)).toEqual(['bday', 'call'])
   })
 })
 

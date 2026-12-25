@@ -124,7 +124,7 @@ export function createMockPage(
         completed: false,
       }),
     ),
-    // LP-3.11a: kept off the time sheet; listed behind the All Day button.
+    // LP-3.11a: kept off the time sheet; listed on the Special Tasks tab.
     {
       id: 'grandma-birthday',
       categoryId: 'leisure',

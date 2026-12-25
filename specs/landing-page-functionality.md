@@ -16,7 +16,7 @@ Requirement IDs (`LP-x.y`) are for reference in briefs, PRs, and tests.
 |---|---|---|
 | 1 | Header: page name, PG Page switcher, New PG Page, Guided Day Planning | §2 |
 | 2 | Date + time representation (day block / calendar) | §3 |
-| 3 | Goals for the day / Goals and Themes (chip sections) | §4 |
+| 3 | Folder with two tabs: Special Tasks (untimed, all-day, Tomorrow Bin, Deadlines) and Goals & Values (chip sections) | §3, §4 |
 | 4 | Day actions: Reset Day, Change Reset Time | §5 |
 | 5 | Ad gallery (paintings/posters) | §8 |
 | 6 | Folder directory: Productivity, Self-Care, Leisure boards | §7 |
@@ -64,12 +64,18 @@ Task interactions (§6) apply wherever a task appears: on the time representatio
 
 ### 3.5 Tasks on the time representation
 - **LP-3.11 Placement.** Timed tasks render in their category's column at their start/end times. "All Day" and untimed tasks are **not** drawn on the time sheet (see LP-3.11a).
-- **LP-3.11a All Day / untimed tasks.** A button sits **outside** the time sheet. Pressing it shows that day's All Day and untimed tasks. In **Calendar** view they appear Google-Calendar style: an all-day strip at the top of each day, above the hours. *(Resolves LP-OQ-4.)*
+- **LP-3.11a All Day / untimed tasks.** They are listed on the **Special Tasks** tab of the folder below the sheet, in two boxes that follow the day shown:
+  - **Untimed Tasks (Unsorted)**: the day's untimed tasks, then every task that is not on the schedule, whatever its date. A repeating task appears once.
+  - **All-Day Task (Reminders)**: the day's All Day tasks.
+  - Tasks there can be checked, right-clicked (§6.2), and dragged (LP-6.13) like any other.
+  - In **Calendar** view they appear Google-Calendar style: an all-day strip at the top of each day, above the hours. *(Resolves LP-OQ-4.)*
 - **LP-3.11b Overlaps.** Each column has room for two tasks side by side. A task takes the first free lane; a third lane appears only for a group of tasks that needs it.
 - **LP-3.12 Social vs. personal.** Unchecked **social** tasks show white text on a darker shade of the category colour; unchecked **personal/private** tasks show black text on a lighter shade.
 - **LP-3.13 Milestones.** A task's milestones render as clickable markers across its block or bar.
 - **LP-3.14 Subphases.** A task with subphases renders its bar split into one coloured section per subphase. Clicking a subphase section opens the New/Edit Task window directly on that subphase's editor.
-- **LP-3.16 Deadlines.** Timed tasks longer than 24 hours are not drawn on the day sheet. They are listed in a **Deadlines** panel below it: a bar over the task's whole length with its phase strip and a now line, plus the **Next** due date (the next phase end or milestone) and the **Final** one. A task of up to 24 hours that runs past midnight stays on the sheet, on both days.
+- **LP-3.16 Deadlines.** Timed tasks longer than 24 hours are not drawn on the day sheet. They are listed in a **Deadlines** panel on the Special Tasks tab: a bar over the task's whole length with its phase strip and a now line, plus the **Next** due date (the next phase end or milestone) and the **Final** one. A task of up to 24 hours that runs past midnight stays on the sheet, on both days.
+- **LP-3.17 Tomorrow Bin.** A bin on the Special Tasks tab. A task dropped on it moves to the day after its own, at the same time of day and length. Only that occurrence of a repeating task moves. A task that is not on the schedule goes on tomorrow's list without a time. The task menu's **Move to tomorrow** (LP-6.15) does the same.
+- **LP-3.18 Folder tabs.** Below the day sheet, a folder has two tabs: **Special Tasks** (open by default) and **Goals & Values** (§4). Arrow keys, Home, and End move between them.
 
 ### 3.6 Birthdays
 - **LP-3.15** A "Birthdays" label sits in the day block with a text field beneath it. Names typed there are saved to that date and **repeat annually**. They appear on the matching day in both views.
@@ -78,7 +84,7 @@ Task interactions (§6) apply wherever a task appears: on the time representatio
 
 ## 4. Goals and themes sections
 
-- **LP-4.1 Sections.** The page shows goal/theme chip sections (e.g. "Goals for the day", "Goals for the month", "Themes and Values for the month").
+- **LP-4.1 Sections.** The **Goals & Values** tab (LP-3.18) shows goal/theme chip sections (e.g. "Goals for the day", "Goals for the month", "Themes and Values for the month").
 - **LP-4.2 Reset and Missed rules by item type.** *(Resolves LP-OQ-6.)*
 
 | Item | Resets (Done → Unchecked) | Can be Missed? |
@@ -98,7 +104,7 @@ Task interactions (§6) apply wherever a task appears: on the time representatio
 - **LP-5.0 Day shown.** Reset Checks, Check All, and Unsort Day apply to the day shown on the sheet and ask *"Are you sure?"* first. Day goals and themes are included only when that day is today.
 - **LP-5.1 Reset Day** (labelled **Reset Checks**). Turns every **Done** (green) task, **day** goal, and theme back to **Unchecked**. **Missed** (red) items stay red. Month (and other longer-horizon) goals are not touched, since they don't reset daily (LP-4.2). *(Resolves LP-OQ-2; the longer-horizon exclusion follows from LP-OQ-6.)*
 - **LP-5.2 Change Reset Time.** Opens a control to set the daily reset time for this PG Page. Default **12:00 am**.
-- **LP-5.4 Unsort Day.** Takes every task on the day's sheet off the schedule. The tasks stay in their folders. All Day and untimed tasks and Deadlines are not touched.
+- **LP-5.4 Unsort Day.** Takes every task on the day's sheet off the schedule. The tasks stay in their folders and appear under Untimed Tasks (LP-3.11a). All Day and untimed tasks and Deadlines are not touched.
 - **LP-5.3 Automatic reset.** At the reset time each day, tasks, day goals, and themes reset as in Reset Day (LP-5.1). At the reset time on the first day of a new month, month goals reset too (likewise week/year goals at their boundaries). Done → Unchecked; Missed stays red. *(Missed staying red is assumed to match LP-5.1.)* This is the only automatic, time-driven behaviour on the page.
 
 ---
@@ -137,6 +143,7 @@ Right-clicking a task (on the time representation or in a folder) opens a menu w
 - **LP-6.6 Edit.** Opens the New/Edit Task window pre-filled with the saved values. Edits are **not** auto-saved; closing with unsaved changes warns the user.
 - **LP-6.7 Create new instance.** Adds another occurrence of the *same* task to the schedule with a different start/end time. It does not create a new task. A companion entry, **"See previous task instances"**, lists the start/end times of that task's past instances.
 - **LP-6.8 Duplicate.** Opens the New Task window pre-filled with all of the selected item's parameters, creating a *new* independent task/goal/theme on save.
+- **LP-6.15 Move to tomorrow.** Moves that occurrence to the next day, like the Tomorrow Bin (LP-3.17). Reads **Move to next day** when the task is not on today.
 - **LP-6.9 Remove.** Takes the task off the schedule without deleting it (it stays in its folder). **Greyed out** when the task is not on the upcoming schedule.
 - **LP-6.10 Delete.** Confirms with *"Are you sure? Your task will be permanently deleted."* and **Proceed** / **Cancel**. Proceed deletes the task permanently.
 

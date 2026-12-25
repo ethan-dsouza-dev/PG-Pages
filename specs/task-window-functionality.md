@@ -64,7 +64,7 @@ Requirement IDs (`TW-x.y`) are for reference in briefs, PRs, and tests. `LP-x.y`
 | TW-3.4 | **Folder** | Required. A picker for browsing the task directory: Productivity, Self-Care, or Leisure, then any sub-folder inside (LP-7). Default from the "+", otherwise the category's top level. The three categories can't be added to or renamed (LP-7.1). |
 | TW-3.5 | **Social** | Checkbox. Social tasks show in the board's Social lane (LP-7.2) and use the social colours on the timeline (LP-3.12). |
 | TW-3.6 | **Label** | Required. The task's name. |
-| TW-3.7 | **Timing** | One of: **Timed** (start and end time), **All Day**, or **Not timed**. Timed requires end after start. All Day and Not timed tasks live behind the All Day button, not on the time sheet (LP-3.11a). |
+| TW-3.7 | **Timing** | One of: **Timed** (start and end time), **All Day**, or **Not timed**. Timed requires end after start. All Day and Not timed tasks are listed on the Special Tasks tab, not on the time sheet (LP-3.11a). |
 | TW-3.8 | **Repeat** | **Never** (default), **Daily**, **Weekly**, **Monthly**, or **Custom**. **Custom** = every **N days, weeks, or months**; when the unit is weeks, also pick the **weekdays** (e.g. Mon/Wed/Fri). Every repeat can end **never**, **on a date**, or **after N times**. Each repeat is an instance of the same task (see §6). *(Resolves TW-OQ-3.)* |
 | TW-3.9 | **Milestones** | Zero or more, each with a **label** and a **time**. A milestone's time must fall inside the task's start–end. Drawn as a clickable vertical line on the task bar (LP-3.13). Only for Timed tasks. |
 | TW-3.10 | **Subphases** | Optional; see §4. Only for Timed tasks. |
