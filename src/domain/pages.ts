@@ -7,7 +7,7 @@ import type { PGPage } from './types'
  */
 
 export type PageCollection = {
-  /** Every PG Page, in creation order (the order "Your PG Pages" lists them). */
+  /** Every PG Page, in creation order (the order "Other PG Pages" lists them). */
   pages: PGPage[]
   activePageId: string
 }

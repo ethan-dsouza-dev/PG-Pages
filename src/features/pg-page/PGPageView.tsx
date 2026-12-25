@@ -2,35 +2,28 @@ import { TimelinePanel } from '../timeline/TimelinePanel'
 import { DayActions } from './DayActions'
 import { GoalSections } from './GoalSections'
 import { PageHeader } from './PageHeader'
-import { PageLinks } from './PageLinks'
+import { PageUtilities } from './PageUtilities'
 import { useDailyReset } from './useDailyReset'
 
 const TITLE_ID = 'pg-page-title'
 
 /**
  * The PG Page section of the page stack. It paints its own full-bleed yellow,
- * then lays out the header column beside the time representation, then goals.
+ * then stacks the banner, the day sheet, and the goals.
  */
 export function PGPageView() {
   // LP-5.3: automatic daily reset while the page is open.
   useDailyReset()
   return (
     <section aria-labelledby={TITLE_ID} className="bg-surface-page">
-      <div className="mx-auto grid max-w-page grid-cols-[minmax(20rem,2fr)_minmax(0,4.5fr)] gap-x-12 gap-y-10 px-16 py-10">
-        <div className="flex flex-col justify-between pt-4">
-          <PageHeader titleId={TITLE_ID} />
-          <PageLinks />
-        </div>
-
-        <TimelinePanel />
-
-        <div className="col-start-2 -mt-4">
+      <PageHeader titleId={TITLE_ID} />
+      <div className="mx-auto flex max-w-page flex-col gap-10 px-16 py-10">
+        <div className="mx-auto flex w-full max-w-sheet flex-col gap-6">
+          <PageUtilities />
+          <TimelinePanel />
           <DayActions />
         </div>
-
-        <div className="col-span-2 -mt-12">
-          <GoalSections />
-        </div>
+        <GoalSections />
       </div>
     </section>
   )

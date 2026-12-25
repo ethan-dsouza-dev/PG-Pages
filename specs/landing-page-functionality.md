@@ -30,8 +30,8 @@ Task interactions (§6) apply wherever a task appears: on the time representatio
 
 - **LP-2.1 Page name.** A text box sits above the "PG Page" title where the user types a custom name for this PG Page. The name persists and is reused anywhere the page name is shown (e.g. footer).
 - **LP-2.2 New PG Page.** The "New PG Page" button creates a new, empty PG Page instance. The user can name it via the page-name text box (LP-2.1).
-- **LP-2.3 Your PG Pages switcher.** A "Your PG Pages" dropdown lists every PG Page the user owns. Selecting one switches the whole landing page to that instance. Each PG Page has its own tasks, goals, themes, folders, birthdays, and reset time.
-- **LP-2.4 Guided Day Planning.** A "Guided Day Planning" button at the top of the page navigates to the Guided Day Planning (AI planner) page. *(That page is specified in [guided-day-planning-functionality.md](guided-day-planning-functionality.md).)*
+- **LP-2.3 Other PG Pages switcher.** An "Other PG Pages" dropdown lists every PG Page the user owns. Selecting one switches the whole landing page to that instance. Each PG Page has its own tasks, goals, themes, folders, birthdays, and reset time.
+- **LP-2.4 Guided Day Planning.** Pidgey's "Help me Plan my Day!" bubble in the header navigates to the Guided Day Planning (AI planner) page. *(That page is specified in [guided-day-planning-functionality.md](guided-day-planning-functionality.md).)*
 - **LP-2.5 Auth gate (flagged).** Sign-in is controlled by the `VITE_AUTH_ENABLED` feature flag (`flags.authEnabled` in `src/config/flags.ts`; see `.env.example`).
   - **On:** the landing page is only reachable when signed in. Signed-out visitors are sent to sign in.
   - **Off (default):** no sign-in. The landing page loads directly and data stays local-only, as PROJECT_BRIEF §5 describes.

@@ -3,10 +3,10 @@ import { displayName } from '../../domain/pages'
 import { usePageCollectionActions, usePageMeta, usePages } from '../../store/pgPageStore'
 import { cx } from '../../ui'
 
-const LABEL = 'Your PG Pages'
+const LABEL = 'Other PG Pages'
 
 /**
- * "Your PG Pages" (LP-2.3): a disclosure button that opens a list of every PG
+ * "Other PG Pages" (LP-2.3): a disclosure button that opens a list of every PG
  * Page. Choosing one switches the whole page to it. Arrow keys move through
  * the list; Escape, a click outside, or tabbing away closes it.
  */
@@ -80,7 +80,7 @@ export function PageSwitcher() {
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => setOpen((o) => !o)}
-        className="interactive inline-flex items-baseline gap-2 text-left text-nav"
+        className="interactive inline-flex items-baseline gap-1 text-left text-header-nav"
       >
         <span className="underline decoration-2 underline-offset-4">{LABEL}</span>
         <span aria-hidden="true" className={cx('inline-block text-label transition-transform', open && 'rotate-180')}>

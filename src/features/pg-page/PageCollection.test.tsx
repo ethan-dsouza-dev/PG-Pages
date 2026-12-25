@@ -20,8 +20,8 @@ function renderPage() {
 const nameBox = () => screen.getByRole('textbox', { name: 'Page name' })
 const title = () => screen.getByRole('heading', { level: 1 })
 const footer = () => screen.getByRole('contentinfo')
-const switcher = () => screen.getByRole('button', { name: 'Your PG Pages' })
-const pageList = () => screen.getByRole('list', { name: 'Your PG Pages' })
+const switcher = () => screen.getByRole('button', { name: 'Other PG Pages' })
+const pageList = () => screen.getByRole('list', { name: 'Other PG Pages' })
 
 describe('PG Page name and switching', () => {
   beforeEach(() => {
@@ -68,7 +68,7 @@ describe('PG Page name and switching', () => {
     expect(footer()).toHaveTextContent('Spring PG Page')
   })
 
-  it('LP-2.3: Your PG Pages lists every page and switches the whole page', async () => {
+  it('LP-2.3: Other PG Pages lists every page and switches the whole page', async () => {
     const user = userEvent.setup()
     renderPage()
     await user.click(screen.getByRole('button', { name: 'New PG Page' }))

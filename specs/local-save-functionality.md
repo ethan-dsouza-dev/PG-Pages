@@ -19,7 +19,7 @@ Requirement IDs (`LS-x.y`) are for reference in briefs, PRs, and tests. `LP-x.y`
 | Data | Saved? | Scope | Notes |
 |---|---|---|---|
 | Every PG Page (goals, themes, tasks, phases, milestones, boards/folders, name, reset time, last reset) | Yes | Per page | The whole `PGPage` object (LS-2.2) |
-| Order of pages in "Your PG Pages" | Yes | Per browser | Creation order today (LP-2.2) |
+| Order of pages in "Other PG Pages" | Yes | Per browser | Creation order today (LP-2.2) |
 | Last-shown page (`activePageId`) | Yes | Per browser | LS-3.4 |
 | Day sheet hours (LP-3.7) | Yes | Per browser | LS-5.1 |
 | Gallery wall and ad swaps (LP-8.2) | Yes | Per browser, until the weekly rotation | LS-5.2 |
@@ -44,7 +44,7 @@ Requirement IDs (`LS-x.y`) are for reference in briefs, PRs, and tests. `LP-x.y`
 | `settings` | `key` | `{ key, value }`. Keys: `activePageId`, `dayHours`, `galleryWall` |
 
   - `page` is stored whole, as the plain JSON the domain already uses (all dates are ISO strings, see `types.ts`). No `Date` objects, class instances, or functions are stored.
-  - `order` keeps "Your PG Pages" order without rewriting every page when one changes.
+  - `order` keeps "Other PG Pages" order without rewriting every page when one changes.
   - `updatedAt` is the ISO instant of the last save of that page (LS-8.1).
 - **LS-2.3 Schema versions and migrations.** Each change to the stored shape bumps the Dexie schema version and adds a migration. Migrations that reshape `PGPage` data are pure functions in `src/domain/` (or `src/data/migrations/`) with unit tests, so old saved data always loads in a newer build.
   - The data format is tracked by the Dexie schema version only. `PGPage.version` is not a format version: it is the user-facing page version shown as "Version {n}" in the header (brief 04, with "visit other versions" still a placeholder). It is saved as-is and migrations never change it. *(Resolves LS-OQ-4.)*

@@ -3,7 +3,7 @@ import { cx } from './cx'
 import { ComingSoonHint } from './ComingSoonHint'
 import { logPlaceholder, placeholderAttrs } from './placeholder'
 
-type TextLinkSize = 'nav' | 'label' | 'meta'
+type TextLinkSize = 'header' | 'nav' | 'label' | 'meta'
 
 type Behavior =
   | {
@@ -25,6 +25,7 @@ type TextLinkProps = Behavior & {
 }
 
 const sizeClass: Record<TextLinkSize, string> = {
+  header: 'text-header-nav',
   nav: 'text-nav',
   label: 'text-label',
   meta: 'text-meta',
