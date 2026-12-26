@@ -1,10 +1,12 @@
 import { useRef, type ComponentProps } from 'react'
+import { taskKey } from '../../domain/boardTasks'
 import { describeSpan } from '../../domain/timelineFormat'
 import type { TimelineWindow } from '../../domain/timeline'
 import type { Task } from '../../domain/types'
 import { usePGPageActions } from '../../store/pgPageStore'
 import { cx } from '../../ui'
 import { focusTaskRegion, taskKeys } from './contextMenuKeys'
+import { announceMove } from './moveNotice'
 import { TaskContextMenu } from './TaskContextMenu'
 import type { RequestDeleteHandler } from './types'
 
@@ -13,17 +15,19 @@ type TaskButtonProps = Omit<ComponentProps<'div'>, 'onClick' | 'onKeyDown' | 'ro
   /** Names the days in the task's spoken time range. */
   window: TimelineWindow
   onRequestDelete: RequestDeleteHandler
+  /** Says when it is, for a task without a time. Defaults to its time range. */
+  when?: string
 }
 
 /**
- * The clickable part of a task on the sheet or under Deadlines: a click (or
+ * The clickable part of a task on the sheet or in the Special Tasks tab: a click (or
  * Enter/Space) toggles it, a right-click (or Shift+F10) opens its menu. A div
  * rather than a <button>, which Firefox won't drag.
  */
-export function TaskButton({ task, window, onRequestDelete, className, ...props }: TaskButtonProps) {
+export function TaskButton({ task, window, onRequestDelete, when, className, ...props }: TaskButtonProps) {
   const ref = useRef<HTMLDivElement>(null)
-  const { toggleTask, unscheduleTask } = usePGPageActions()
-  const time = describeSpan(task, window)
+  const { toggleTask, unscheduleTask, moveToNextDay } = usePGPageActions()
+  const time = when ?? describeSpan(task, window)
   const status = task.inactive ? 'inactive' : task.completed ? 'done' : 'to do'
   const toggle = () => {
     // Inactive tasks are not checkable (OQ-16).
@@ -37,6 +41,11 @@ export function TaskButton({ task, window, onRequestDelete, className, ...props 
         // The task leaves the schedule, so park focus on its region first.
         focusTaskRegion(ref.current)
         unscheduleTask(task.id)
+      }}
+      onMoveToNextDay={() => {
+        // It may leave this day, so focus moves first here too.
+        focusTaskRegion(ref.current)
+        announceMove(task.title, moveToNextDay({ key: taskKey(task), taskId: task.id }))
       }}
       onRequestDelete={() => ref.current && onRequestDelete(task, ref.current)}
     >

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createMockPage } from '../data/mock/pgPage'
 import { folderOfKey, taskKey } from './boardTasks'
-import { placeOnSheet, returnToFolder, unsortDay } from './schedule'
+import { moveToNextDay, placeOnSheet, returnToFolder, unsortDay } from './schedule'
 import { sheetTasks } from './daySheet'
 
 // A Saturday, so weekday repeats have nothing on it.
@@ -77,6 +77,54 @@ describe('returnToFolder (LP-6.13)', () => {
     expect(get(next, 'make-bed-1').unscheduled).toBe(true)
     expect(get(next, 'make-bed-2')).toBe(get(page, 'make-bed-2'))
     expect(next.boards).toBe(page.boards)
+  })
+})
+
+describe('moveToNextDay (LP-3.17)', () => {
+  it('keeps the time of day and length, and changes nothing else', () => {
+    const next = moveToNextDay(page, { key: 'karaoke', taskId: 'karaoke' }, NOW)
+    expect(get(next, 'karaoke')).toEqual({ ...get(page, 'karaoke'), start: '2026-10-11T19:00:00.000Z', end: '2026-10-11T21:00:00.000Z' })
+    expect(next.tasks.filter((t, i) => t !== page.tasks[i])).toHaveLength(1)
+    expect(next.boards).toBe(page.boards)
+  })
+
+  it("counts from the task's own day, not today", () => {
+    const next = moveToNextDay(page, { key: 'library-books', taskId: 'library-books' }, NOW)
+    expect(get(next, 'library-books')).toMatchObject({ timing: 'untimed', start: '2026-10-12T00:00:00.000Z', end: '2026-10-13T00:00:00.000Z' })
+  })
+
+  it('moves only that occurrence of a repeating task, and phases with their task', () => {
+    const next = moveToNextDay(page, { key: 'make-the-bed', taskId: 'make-bed-1' }, NOW)
+    expect(get(next, 'make-bed-1')).toMatchObject({ seriesId: 'make-the-bed', start: '2026-10-11T08:15:00.000Z' })
+    for (const id of ['make-bed-0', 'make-bed-2']) expect(get(next, id)).toBe(get(page, id))
+
+    const project = get(moveToNextDay(page, { key: 'weekly-fs-project', taskId: 'weekly-fs-project' }, NOW), 'weekly-fs-project')
+    expect(project.phases?.[0]).toMatchObject({ id: 'fs-sprint', start: project.start, end: project.end })
+  })
+
+  it('puts a task that is off the schedule on tomorrow, without a time', () => {
+    const off = { ...page, tasks: page.tasks.map((t) => (t.id === 'karaoke' ? { ...t, unscheduled: true } : t)) }
+    const moved = get(moveToNextDay(off, { key: 'karaoke', taskId: 'karaoke' }, NOW), 'karaoke')
+    expect(moved).toMatchObject({ timing: 'untimed', start: '2026-10-11T00:00:00.000Z', end: '2026-10-12T00:00:00.000Z' })
+    expect(moved).not.toHaveProperty('unscheduled')
+  })
+
+  it("moves a board chip's representative, and ignores unknown tasks", () => {
+    const next = moveToNextDay(page, { key: 'make-the-bed' }, NOW)
+    expect(next.tasks.filter((t, i) => t !== page.tasks[i]).map((t) => t.id)).toEqual(['make-bed-1'])
+    expect(moveToNextDay(page, { key: 'nope' }, NOW)).toBe(page)
+  })
+
+  it('keeps the wall-clock time and whole days across clock changes', () => {
+    // New York springs forward on 2026-03-08 and falls back on 2026-11-01.
+    const tz = 'America/New_York'
+    const move = (now: string, id: string) => get(moveToNextDay(createMockPage(new Date(now), tz), { key: id, taskId: id }, new Date(now)), id)
+    // 7pm EST, then 7pm EDT.
+    expect(move('2026-03-07T17:00:00Z', 'karaoke')).toMatchObject({ start: '2026-03-08T23:00:00.000Z', end: '2026-03-09T01:00:00.000Z' })
+    expect(move('2026-10-31T16:00:00Z', 'karaoke')).toMatchObject({ start: '2026-11-02T00:00:00.000Z', end: '2026-11-02T02:00:00.000Z' })
+    // A 23-hour and a 25-hour day, midnight to midnight.
+    expect(move('2026-03-07T17:00:00Z', 'pay-rent')).toMatchObject({ start: '2026-03-08T05:00:00.000Z', end: '2026-03-09T04:00:00.000Z' })
+    expect(move('2026-10-31T16:00:00Z', 'pay-rent')).toMatchObject({ start: '2026-11-01T04:00:00.000Z', end: '2026-11-02T05:00:00.000Z' })
   })
 })
 

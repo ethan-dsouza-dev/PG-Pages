@@ -4,10 +4,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMockPage } from '../../data/mock/pgPage'
 import { usePGPageStore } from '../../store/pgPageStore'
 import { TaskWindowHost } from '../task-window/TaskWindowHost'
+import { TaskContextMenu } from './TaskContextMenu'
 import { TimelinePanel } from './TimelinePanel'
 import { activePage, collectionOf } from '../../domain/pages'
 
-const taskBar = (title: string) => screen.getByRole('button', { name: new RegExp(`^${title}, `) })
+/** A task on the sheet or under Deadlines (some are also listed off the schedule). */
+const findBar = (title: string) =>
+  ['Day schedule', 'Deadlines']
+    .map((name) => within(screen.getByRole('region', { name })).queryByRole('button', { name: new RegExp(`^${title}, `) }))
+    .find((bar) => bar !== null)
+const taskBar = (title: string) => {
+  const bar = findBar(title)
+  if (!bar) throw new Error(`No bar for "${title}"`)
+  return bar
+}
 
 const storedTask = (id: string) => activePage(usePGPageStore.getState()).tasks.find((t) => t.id === id)
 
@@ -25,7 +35,7 @@ describe('task context menu', () => {
     vi.restoreAllMocks()
   })
 
-  it('lists Edit, Create new instance, See instances, Duplicate, Remove, Delete in order', async () => {
+  it('lists Edit, Create new instance, See instances, Duplicate, Move, Remove, Delete in order', async () => {
     const user = userEvent.setup()
     render(<TimelinePanel />)
     const menu = await openMenu(user, taskBar('Weekly FS Project'))
@@ -36,6 +46,7 @@ describe('task context menu', () => {
       'Create new instance',
       'See instances',
       'Duplicate',
+      'Move to next day',
       'Remove',
       'Delete',
     ])
@@ -94,9 +105,39 @@ describe('task context menu', () => {
     const menu = await openMenu(user, taskBar('Weekly FS Project'))
 
     await user.click(within(menu).getByRole('menuitem', { name: 'Remove' }))
-    expect(screen.queryByRole('button', { name: /^Weekly FS Project, / })).not.toBeInTheDocument()
+    expect(findBar('Weekly FS Project')).toBeUndefined()
     expect(storedTask('weekly-fs-project')).toMatchObject({ unscheduled: true })
     expect(screen.getByRole('region', { name: 'Deadlines' })).toHaveFocus()
+  })
+
+  it('Move to tomorrow moves just that occurrence and says so (LP-6.15)', async () => {
+    const user = userEvent.setup()
+    render(<TimelinePanel />)
+    const before = storedTask('make-bed-1')!
+    const menu = await openMenu(user, taskBar('Make the bed'))
+    await user.click(within(menu).getByRole('menuitem', { name: 'Move to tomorrow' }))
+
+    expect(findBar('Make the bed')).toBeUndefined()
+    expect(Date.parse(storedTask('make-bed-1')!.start)).toBeGreaterThan(Date.parse(before.start))
+    expect(storedTask('make-bed-0')!.start < before.start).toBe(true)
+    expect(screen.getByRole('status')).toHaveTextContent(/^Make the bed moved to \w{3} \d+/)
+    expect(screen.getByRole('region', { name: 'Day schedule' })).toHaveFocus()
+  })
+
+  it('moves and announces from a menu outside the timeline, such as a board chip', async () => {
+    const user = userEvent.setup()
+    render(
+      <>
+        <TimelinePanel />
+        <TaskContextMenu task={storedTask('karaoke')!} onRemove={() => {}} onRequestDelete={() => {}}>
+          <button type="button">Board chip</button>
+        </TaskContextMenu>
+      </>,
+    )
+    const menu = await openMenu(user, screen.getByRole('button', { name: 'Board chip' }))
+    await user.click(within(menu).getByRole('menuitem', { name: 'Move to tomorrow' }))
+    expect(findBar('Karaoke')).toBeUndefined()
+    expect(screen.getByRole('status')).toHaveTextContent(/^Karaoke moved to /)
   })
 
   it('greys out Remove for a task that is no longer upcoming', async () => {
@@ -139,7 +180,7 @@ describe('task context menu', () => {
     await user.click(screen.getByRole('button', { name: 'Proceed' }))
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(storedTask('weekly-fs-project')).toBeUndefined()
-    expect(screen.queryByRole('button', { name: /^Weekly FS Project, / })).not.toBeInTheDocument()
+    expect(findBar('Weekly FS Project')).toBeUndefined()
     expect(screen.getByRole('region', { name: 'Deadlines' })).toHaveFocus()
   })
 })

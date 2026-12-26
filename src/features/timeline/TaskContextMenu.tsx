@@ -1,13 +1,16 @@
 import * as ContextMenu from '@radix-ui/react-context-menu'
 import { useRef, type ReactElement } from 'react'
+import { taskKey } from '../../domain/boardTasks'
+import { toLocalDate } from '../../domain/localTime'
+import { announceMove } from './moveNotice'
 import { isOnUpcomingSchedule } from '../../domain/taskActions'
 import type { Task } from '../../domain/types'
-import { useTaskWindowActions } from '../../store/pgPageStore'
+import { usePageMeta, usePGPageActions, useTaskWindowActions } from '../../store/pgPageStore'
 import { cx } from '../../ui'
 import { useNow } from './useNow'
 
 /** What to do once the menu has closed and handed focus back. */
-type PendingAction = 'edit' | 'instance' | 'instances' | 'duplicate' | 'remove' | 'delete'
+type PendingAction = 'edit' | 'instance' | 'instances' | 'duplicate' | 'move' | 'remove' | 'delete'
 
 type TaskContextMenuProps = {
   task: Task
@@ -15,21 +18,25 @@ type TaskContextMenuProps = {
   children: ReactElement
   onRemove: () => void
   onRequestDelete: () => void
+  /** Moves the task to the next day (LP-3.17). By default it just moves, and focus returns to the bar. */
+  onMoveToNextDay?: () => void
   /** Delete's label, e.g. "Delete all occurrences" on a board chip. */
   deleteLabel?: string
 }
 
 /**
  * Right-click (or Shift+F10 / the context-menu key) menu on a timeline task:
- * Edit, Create new instance, See instances, Duplicate, Remove, Delete.
+ * Edit, Create new instance, See instances, Duplicate, Move to tomorrow,
+ * Remove, Delete.
  *
  * Remove and Delete run after the menu has closed (in onCloseAutoFocus), so
  * the bar is never unmounted under an open menu and the delete dialog does not
  * fight the menu for focus.
  */
-export function TaskContextMenu({ task, children, onRemove, onRequestDelete, deleteLabel = 'Delete' }: TaskContextMenuProps) {
+export function TaskContextMenu({ task, children, onRemove, onRequestDelete, onMoveToNextDay, deleteLabel = 'Delete' }: TaskContextMenuProps) {
   const pending = useRef<PendingAction | null>(null)
   const { openTaskWindow, openInstanceDialog } = useTaskWindowActions()
+  const { moveToNextDay } = usePGPageActions()
 
   return (
     <ContextMenu.Root>
@@ -43,12 +50,17 @@ export function TaskContextMenu({ task, children, onRemove, onRequestDelete, del
             const action = pending.current
             pending.current = null
             if (action === null) return
+            if (action === 'move' && !onMoveToNextDay) {
+              announceMove(task.title, moveToNextDay({ key: taskKey(task), taskId: task.id }))
+              return
+            }
             event.preventDefault()
             // Windows open after the menu closed, so they hand focus back to the bar.
             if (action === 'edit') openTaskWindow({ mode: 'edit', kind: 'task', taskId: task.id })
             else if (action === 'duplicate') openTaskWindow({ mode: 'duplicate', kind: 'task', taskId: task.id })
             else if (action === 'instance') openInstanceDialog({ taskId: task.id, view: 'create' })
             else if (action === 'instances') openInstanceDialog({ taskId: task.id, view: 'list' })
+            else if (action === 'move') onMoveToNextDay?.()
             else if (action === 'remove') onRemove()
             else onRequestDelete()
           }}
@@ -79,7 +91,10 @@ type TaskMenuItemsProps = { task: Task; deleteLabel: string; onPick: (action: Pe
 /** Mounted only while the menu is open, so `now` is fresh for every open. */
 function TaskMenuItems({ task, deleteLabel, onPick }: TaskMenuItemsProps) {
   const now = useNow()
+  const { timeZone } = usePageMeta()
   const removable = isOnUpcomingSchedule(task, now)
+  // The move counts from the task's own day; one off the schedule goes on tomorrow.
+  const toTomorrow = task.unscheduled || toLocalDate(task.start, timeZone) === toLocalDate(now.toISOString(), timeZone)
 
   return (
     <>
@@ -89,6 +104,9 @@ function TaskMenuItems({ task, deleteLabel, onPick }: TaskMenuItemsProps) {
         </ContextMenu.Item>
       ))}
       <ContextMenu.Separator aria-hidden="true" className="mx-2 my-1 h-0.5 bg-border-strong" />
+      <ContextMenu.Item onSelect={() => onPick('move')} className={itemClass}>
+        {toTomorrow ? 'Move to tomorrow' : 'Move to next day'}
+      </ContextMenu.Item>
       <ContextMenu.Item
         disabled={!removable}
         title={removable ? undefined : 'Only upcoming tasks can be removed from the schedule'}

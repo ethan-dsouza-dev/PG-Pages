@@ -6,7 +6,7 @@ import { GalleryWall } from './GalleryWall'
 const HEADING_ID = 'ad-gallery-heading'
 
 /**
- * Ads hung as framed pictures on a grey wall, between a teal ceiling and floor
+ * Ads hung as framed pictures on a blush wall, between a black ceiling and floor
  * band that belong to this section only (OQ-13). The "Sponsored" heading is
  * visually hidden (OQ-11); each ad's accessible name repeats the disclosure.
  * Activating a frame opens its popup (LP-8.1), which can swap the ad (LP-8.2).

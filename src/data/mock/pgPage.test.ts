@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { deadlineTasks, layoutColumn, sheetTasks, visibleHours } from '../../domain/daySheet'
-import { DEFAULT_HOURS, getTimelineWindow, getUntimedTasksForDay } from '../../domain/timeline'
+import { DEFAULT_HOURS, getTimelineWindow } from '../../domain/timeline'
+import { specialTasks } from '../../domain/specialTasks'
 import { createMockPage } from './pgPage'
 
 describe('createMockPage', () => {
@@ -35,8 +36,10 @@ describe('createMockPage', () => {
 
   it("has All Day and untimed tasks today, including the boards' daily routines", () => {
     const today = getTimelineWindow(now, 'UTC').days[1]
-    const titles = getUntimedTasksForDay(page.tasks.filter((t) => !t.unscheduled), today, 'UTC').map((t) => t.title)
-    expect(titles.slice(0, 2)).toEqual(["Grandma's birthday", 'Pay rent'])
+    const { allDay, untimed } = specialTasks(page.tasks, today, 'UTC')
+    expect(allDay.map((t) => t.title)).toEqual(["Grandma's birthday"])
+    const titles = untimed.map((t) => t.title)
+    expect(titles[0]).toBe('Pay rent')
     // 2026-10-10 is a Saturday: "Clean your room" repeats daily on three boards; weekday items don't show.
     expect(titles.filter((t) => t === 'Clean your room')).toHaveLength(3)
     expect(titles).not.toContain('Meet Design Group')
