@@ -213,6 +213,7 @@ export function startLocalSave({
     try {
       data = await repository.load()
     } catch (error) {
+      if (stopped) return
       console.error('[local save] Storage unavailable; changes stay in memory', error)
       status.setState({ status: 'ready', unavailable: true })
       return

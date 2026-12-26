@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useLocalSaveStatus, useSaveProblem } from '../../store/localSave'
+import { LoadingScreen } from '../../ui'
 
 /** LS-6.1 / LS-6.2: a non-blocking notice while changes can't be saved. */
 export function SaveNotice() {
@@ -19,13 +20,7 @@ export function SaveNotice() {
 export function LocalSaveGate({ children }: { children: ReactNode }) {
   const status = useLocalSaveStatus()
 
-  if (status === 'loading') {
-    return (
-      <main className="grid min-h-dvh place-items-center bg-surface-page" aria-busy="true">
-        <p className="text-meta">Loading your pages…</p>
-      </main>
-    )
-  }
+  if (status === 'loading') return <LoadingScreen>Loading your pages…</LoadingScreen>
   return (
     <>
       {children}

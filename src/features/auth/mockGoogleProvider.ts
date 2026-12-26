@@ -1,7 +1,7 @@
 import type { AuthProvider, AuthUser } from './types'
 
-// PLACEHOLDER(auth): stands in for Supabase Google OAuth until a project is set up.
-// No network calls and no real Google account: it only simulates the flow.
+// Stands in for real sign-in in tests and in development without a Supabase project
+// (BE-2.5). No network calls and no real Google account: it only simulates the flow.
 
 export const MOCK_SESSION_KEY = 'pg-page.mock-session'
 
@@ -58,8 +58,10 @@ export function createMockGoogleProvider({
     }
   }
 
+  const listeners = new Set<(user: AuthUser | null) => void>()
+
   return {
-    restoreSession: read,
+    restoreSession: async () => read(),
     signInWithGoogle: () =>
       new Promise((resolve, reject) => {
         setTimeout(() => {
@@ -68,11 +70,17 @@ export function createMockGoogleProvider({
             return
           }
           write(MOCK_USER)
-          resolve(MOCK_USER)
+          listeners.forEach((l) => l(MOCK_USER))
+          resolve()
         }, delayMs)
       }),
     signOut: async () => {
       write(null)
+      listeners.forEach((l) => l(null))
+    },
+    onChange(listener) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
     },
   }
 }

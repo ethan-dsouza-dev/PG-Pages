@@ -83,8 +83,16 @@ export default defineConfig([
 
 1. In Vercel, import this repository. The build settings are read from `vercel.json`.
 2. Under Project Settings → Environment Variables, check that **Enable access to System Environment Variables** is on. The build check needs `VERCEL_ENV` to recognise a live build.
-3. Add `VITE_AUTH_ENABLED` = `true` for **Production** only.
+3. Add these variables:
 
-Pushes to other branches get a preview link with sign-in off. **Production builds fail on purpose** until real sign-in is built, so the test sign-in can't go live.
+   | Variable | Production | Preview |
+   |---|---|---|
+   | `VITE_AUTH_ENABLED` | `true` | not set, or `true` to test sign-in |
+   | `VITE_SUPABASE_URL` | production project | development project |
+   | `VITE_SUPABASE_PUBLISHABLE_KEY` | production project | development project |
+
+A build stops with an explanation if it would go live without sign-in, ship the simulated sign-in, or include a key that isn't the publishable one.
+
+To use real sign-in locally, put the development project's values in `.env.local` (see `.env.example`).
 
 To check a build under the live site's security headers: `npm run build`, then `npm run preview`.

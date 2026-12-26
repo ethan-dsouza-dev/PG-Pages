@@ -9,6 +9,6 @@ import { parseBooleanFlag } from './parseFlag'
  */
 
 export const flags = {
-  /** When true, the landing page is gated behind sign-in. Off by default until auth is built. */
+  /** When true, the landing page is gated behind sign-in. Off by default for local work; the live site has it on (BE-2.7). */
   authEnabled: parseBooleanFlag(import.meta.env.VITE_AUTH_ENABLED, false),
 } as const
