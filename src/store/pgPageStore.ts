@@ -290,7 +290,7 @@ export function usePGPageActions() {
   )
 }
 
-/** Every PG Page, in "Your PG Pages" order. */
+/** Every PG Page, in "Other PG Pages" order. */
 export function usePages(): PGPage[] {
   return usePGPageStore((s) => s.pages)
 }

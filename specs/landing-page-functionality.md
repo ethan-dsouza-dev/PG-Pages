@@ -20,7 +20,7 @@ Requirement IDs (`LP-x.y`) are for reference in briefs, PRs, and tests.
 | 4 | Day actions: Reset Day, Change Reset Time | §5 |
 | 5 | Ad gallery (paintings/posters) | §8 |
 | 6 | Folder directory: Productivity, Self-Care, Leisure boards | §7 |
-| 7 | Footer: Customize, Advertise on our Pages! | §9 |
+| 7 | Footer: the header's links and Pidgey bubbles, Customize, Advertise on our Pages! | §9 |
 
 Task interactions (§6) apply wherever a task appears: on the time representation and in the folder directory.
 
@@ -30,8 +30,8 @@ Task interactions (§6) apply wherever a task appears: on the time representatio
 
 - **LP-2.1 Page name.** A text box sits above the "PG Page" title where the user types a custom name for this PG Page. The name persists and is reused anywhere the page name is shown (e.g. footer).
 - **LP-2.2 New PG Page.** The "New PG Page" button creates a new, empty PG Page instance. The user can name it via the page-name text box (LP-2.1).
-- **LP-2.3 Your PG Pages switcher.** A "Your PG Pages" dropdown lists every PG Page the user owns. Selecting one switches the whole landing page to that instance. Each PG Page has its own tasks, goals, themes, folders, birthdays, and reset time.
-- **LP-2.4 Guided Day Planning.** A "Guided Day Planning" button at the top of the page navigates to the Guided Day Planning (AI planner) page. *(That page is specified in [guided-day-planning-functionality.md](guided-day-planning-functionality.md).)*
+- **LP-2.3 Other PG Pages switcher.** An "Other PG Pages" dropdown lists every PG Page the user owns. Selecting one switches the whole landing page to that instance. Each PG Page has its own tasks, goals, themes, folders, birthdays, and reset time.
+- **LP-2.4 Guided Day Planning.** Pidgey's "Help me Plan my Day!" bubble in the header navigates to the Guided Day Planning (AI planner) page. *(That page is specified in [guided-day-planning-functionality.md](guided-day-planning-functionality.md).)*
 - **LP-2.5 Auth gate (flagged).** Sign-in is controlled by the `VITE_AUTH_ENABLED` feature flag (`flags.authEnabled` in `src/config/flags.ts`; see `.env.example`).
   - **On:** the landing page is only reachable when signed in. Signed-out visitors are sent to sign in.
   - **Off (default):** no sign-in. The landing page loads directly and data stays local-only, as PROJECT_BRIEF §5 describes.
@@ -206,6 +206,7 @@ The design goal is **short scrolls and more quick clicks**, not long scrolling.
 - **LP-9.1 Customize.** Opens the customization controls (§10).
 - **LP-9.2 Advertise on our Pages!** A button below "Customize" that sends advertisers to the separate Advertiser interface site.
 - **LP-9.3** The footer shows the current PG Page's name (LP-2.1).
+- **LP-9.4** The footer repeats the header's links and Pidgey's help bubbles (§2).
 
 ---
 

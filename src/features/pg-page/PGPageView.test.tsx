@@ -28,19 +28,45 @@ describe('PGPageView', () => {
     expect(screen.getByText('Version 1')).toBeInTheDocument()
   })
 
-  it('renders the export links as placeholders and the page links as live, inside a labeled nav', () => {
+  it('renders the header links in a labeled nav, live only where the page exists', () => {
     render(<PGPageView />)
-    const nav = screen.getByRole('navigation', { name: 'Page actions' })
-    const links = within(nav).getAllByRole('button')
+    const links = within(screen.getByRole('navigation', { name: 'Main' }))
+      .getAllByRole('button')
+      .filter((l) => l.closest('[hidden]') === null)
+    expect(links.map((l) => l.textContent)).toEqual([
+      'New PG Page',
+      'Other PG Pages▾',
+      'Customize, coming soon',
+      'Posters, coming soon',
+      'Profile, coming soon',
+      'Settings, coming soon',
+      'About Us, coming soon',
+      'Contact, coming soon',
+    ])
+    for (const link of links.slice(0, 2)) expect(link).not.toHaveAttribute('aria-disabled')
+    for (const link of links.slice(2)) expect(link).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it("renders Pidgey's three offers as placeholders in a labeled group", () => {
+    render(<PGPageView />)
+    const pidgey = screen.getByRole('group', { name: 'Pidgey can help!' })
+    for (const name of ['How do I use my PG Page?', 'Help me Plan my Day!', 'Help me Reach a goal!']) {
+      expect(within(pidgey).getByRole('button', { name: `${name}, coming soon` })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      )
+    }
+  })
+
+  it('renders the export links as placeholders, inside a labeled nav', () => {
+    render(<PGPageView />)
+    const links = within(screen.getByRole('navigation', { name: 'Page actions' })).getAllByRole('button')
     expect(links.map((l) => l.textContent)).toEqual([
       'Export to Sheets, coming soon',
       'Export to Calendar, coming soon',
       'Export Additions to Calendar, coming soon',
-      'New PG Page',
-      'Your PG Pages▾',
     ])
-    for (const link of links.slice(0, 3)) expect(link).toHaveAttribute('aria-disabled', 'true')
-    for (const link of links.slice(3)) expect(link).not.toHaveAttribute('aria-disabled')
+    for (const link of links) expect(link).toHaveAttribute('aria-disabled', 'true')
   })
 
   it('renders "visit other versions" as a placeholder', () => {

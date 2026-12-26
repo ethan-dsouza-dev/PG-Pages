@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '@fontsource/capriola';
 @import './tokens.css';
 
 @layer base {

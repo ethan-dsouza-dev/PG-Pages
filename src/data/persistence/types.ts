@@ -5,7 +5,7 @@ import type { HourRange, PGPage } from '../../domain/types'
 export type StoredPage = {
   id: string
   page: PGPage
-  /** Position in "Your PG Pages" (LS-3.3). */
+  /** Position in "Other PG Pages" (LS-3.3). */
   order: number
   /** ISO instant of the last save of this page (LS-8.1). */
   updatedAt: string
