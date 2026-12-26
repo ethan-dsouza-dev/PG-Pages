@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { flags } from '../../config/flags'
-import { useAuthStore, type AuthStore } from './authStore'
+import { LoadingScreen } from '../../ui'
+import { isMockAuth, useAuthStore, type AuthStore } from './authStore'
 import { SignInPage } from './SignInPage'
 
 type AuthGateProps = {
@@ -22,5 +23,6 @@ export function AuthGate({ children, enabled = flags.authEnabled, useStore = use
   const status = useStore((s) => s.status)
 
   if (!enabled || status === 'signed-in') return children
-  return <SignInPage useStore={useStore} notice={MOCK_NOTICE} />
+  if (status === 'restoring') return <LoadingScreen>Loading your pages…</LoadingScreen>
+  return <SignInPage useStore={useStore} notice={isMockAuth ? MOCK_NOTICE : undefined} />
 }

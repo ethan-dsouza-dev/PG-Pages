@@ -1,6 +1,6 @@
 # Backend: Accounts, Sync and Hosting
 
-**Status:** Phase 1 (hosting setup) is built. Phases 2 to 5 are not (§7).
+**Status:** Phases 1 (hosting setup) and 2 (sign-in) are built. Phases 3 to 5 are not (§7).
 **Source:** [PROJECT_BRIEF.md](PROJECT_BRIEF.md) §5 and §7 (Supabase, Google sign-in, last-write-wins sync), [landing-page-functionality.md](landing-page-functionality.md) LP-2.5 / LP-2.6, and [local-save-functionality.md](local-save-functionality.md) §7 and §8.
 **Scope:** Real sign-in, saving PG Pages to an account, syncing them between devices, and hosting all of it for free.
 
@@ -63,8 +63,8 @@ export interface AuthProvider {
 ```
 
 - **BE-2.3 New `restoring` status.** `AuthStatus` gains `'restoring'`, shown as the existing loading state, so a signed-in user doesn't see the sign-in page flash on reload.
-- **BE-2.4 Offline is not signed out.** If the session can't be refreshed because the network failed, the app opens with the last known user and their local pages. Only a real rejection from Supabase, or the user signing out, returns to the sign-in page.
-- **BE-2.5 Mock provider stays** for tests and for development without a Supabase project. The real one is used when the Supabase env vars are set. The "Test sign-in" notice shows only with the mock. A production build with `VITE_AUTH_ENABLED=true` and no Supabase vars must fail rather than ship the mock. Until phase 2 there is only the mock, so every build with sign-in on fails (`src/config/buildCheck.ts`).
+- **BE-2.4 Offline is not signed out.** If the session can't be refreshed because the network failed, the app opens with the last known user and their local pages. Only a real rejection from Supabase, or the user signing out, returns to the sign-in page. The app waits at most 3 seconds for Supabase at start.
+- **BE-2.5 Mock provider stays** for tests and for development without a Supabase project. The real one is used when the Supabase env vars are set. The "Test sign-in" notice shows only with the mock. A production build with `VITE_AUTH_ENABLED=true` and no Supabase vars must fail rather than ship the mock. `src/config/buildCheck.ts` enforces this, and also refuses any key that isn't the publishable one.
 - **BE-2.6 Profile.** Name and email come from the Google profile on the Supabase user. No profile table until something needs one.
 - **BE-2.7 The live site requires sign-in.** Production sets `VITE_AUTH_ENABLED=true`. The flag stays, so development can still run signed out. For the live site this replaces the brief's "usable signed-out" (§5).
 
@@ -187,7 +187,7 @@ Limits checked 2026-12-25.
   Use the new `sb_publishable_…` key. Supabase is retiring the older `anon` key in early 2027. The repository is public, so no secret may ever be committed.
 - **BE-6.3 Keep-alive.** Supabase pauses free projects after about a week of low activity. A daily Vercel cron calls `/api/keep-alive`, which checks `CRON_SECRET` and makes a few small database requests. Supabase says "a few" requests a day is *typically* enough, so this is likely but not guaranteed to work. A paused project can be restored from the dashboard for up to a year.
 - **BE-6.4 Backups.** The free plan has none. Export the database before every migration, and keep exports out of the public repository.
-- **BE-6.5 Security headers.** `vercel.json` sets a Content Security Policy that allows scripts only from the app and connections only to the app and, from phase 2, Supabase. `npm run preview` sends the same headers. Session tokens live in browser storage, so blocking injected scripts matters.
+- **BE-6.5 Security headers.** `vercel.json` sets a Content Security Policy that allows scripts only from the app and connections only to the app and `*.supabase.co`. `npm run preview` sends the same headers. Session tokens live in browser storage, so blocking injected scripts matters.
 
 ### Risks to know about
 
@@ -201,7 +201,7 @@ Limits checked 2026-12-25.
 
 Each phase is one PR and leaves the app working.
 
-1. **Prepare hosting.** `vercel.json`, security headers, and the build check from BE-2.5. Preview deployments work with sign-in off. Production has sign-in on, so its build fails on purpose until phase 2 adds real sign-in.
+1. **Prepare hosting.** `vercel.json`, security headers, and the build check from BE-2.5. Preview deployments work with sign-in off. Production has sign-in on, so its build fails until phase 2 adds real sign-in.
 2. **Real sign-in.** Supabase projects, Google client, the new `AuthProvider` (§2), one local database per account (BE-5.1). Production can go live for invited testers. Until phase 4 there is nowhere to upload to, so **sign-out keeps local pages**.
 3. **Database.** Migration and the access tests (§3).
 4. **Sync.** The syncing repository, conflict rules, and removing pages on sign-out (§4, BE-5.3).

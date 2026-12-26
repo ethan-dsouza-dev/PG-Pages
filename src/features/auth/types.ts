@@ -6,14 +6,21 @@ export type AuthUser = {
 }
 
 /**
- * Where sign-in actually happens. The UI only talks to this interface, so the
- * mock below can be swapped for a Supabase Google OAuth provider (LP-2.6) and,
- * later, email + password or other providers, without touching the pages.
+ * Where sign-in actually happens. The UI only talks to this interface, so other
+ * providers can be added later without touching the pages (LP-2.6, BE-2.2).
  */
 export interface AuthProvider {
-  /** The session restored from a previous visit, if any. */
-  restoreSession(): AuthUser | null
-  /** Resolves with the user, or rejects with an Error whose message is safe to show. */
-  signInWithGoogle(): Promise<AuthUser>
+  /**
+   * The saved session, if any. Also finishes a sign-in when the browser has just
+   * come back from Google; rejects, with a message safe to show, if that failed.
+   */
+  restoreSession(): Promise<AuthUser | null>
+  /**
+   * Starts sign-in. A redirecting provider leaves the page, so the result arrives
+   * through `onChange` or the next `restoreSession`. Rejects with a message safe to show.
+   */
+  signInWithGoogle(): Promise<void>
   signOut(): Promise<void>
+  /** Fires on sign-in, sign-out (also from another tab) and an ended session. Returns an unsubscribe function. */
+  onChange(listener: (user: AuthUser | null) => void): () => void
 }

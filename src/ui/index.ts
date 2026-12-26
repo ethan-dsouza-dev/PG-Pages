@@ -1,6 +1,7 @@
 export { AddChip } from './AddChip'
 export { Chip } from './Chip'
 export { cx } from './cx'
+export { LoadingScreen } from './LoadingScreen'
 export { Panel } from './Panel'
 export { PhaseBar, type PhaseBarSegment } from './PhaseBar'
 export { PictureFrame } from './PictureFrame'
