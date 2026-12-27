@@ -1,0 +1,39 @@
+name: Database tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ['supabase/**', '.github/workflows/database-test.yml']
+  push:
+    branches: [main]
+    paths: ['supabase/**', '.github/workflows/database-test.yml']
+
+concurrency:
+  group: database-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Access rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up the Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          # Keep in step with the test:db scripts in package.json.
+          version: 3.8.0
+
+      # A throwaway database on the runner, with every migration applied. No real project is involved.
+      - name: Start a local database
+        run: supabase db start
+
+      - name: Run tests
+        run: supabase test db
