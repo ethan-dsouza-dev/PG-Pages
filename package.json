@@ -13,7 +13,9 @@
     "test:db": "npx --yes supabase@3.8.0 test db",
     "db:start": "npx --yes supabase@3.8.0 db start",
     "db:reset": "npx --yes supabase@3.8.0 db reset",
-    "db:stop": "npx --yes supabase@3.8.0 stop"
+    "db:stop": "npx --yes supabase@3.8.0 stop",
+    "sync:start": "npx --yes supabase@3.8.0 start -x studio,imgproxy,realtime,storage-api,edge-runtime,logflare,vector,mailpit,postgres-meta,supavisor",
+    "test:sync": "sh scripts/test-sync.sh"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",

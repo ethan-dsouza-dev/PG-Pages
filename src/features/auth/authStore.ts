@@ -1,8 +1,7 @@
 import { create } from 'zustand'
-import { flags } from '../../config/flags'
-import { readSupabaseConfig } from '../../config/supabase'
+import { supabase } from '../../data/supabaseClient'
 import { createMockGoogleProvider } from './mockGoogleProvider'
-import { connectSupabaseProvider } from './supabaseProvider'
+import { createSupabaseProvider } from './supabaseProvider'
 import type { AuthProvider, AuthUser } from './types'
 
 /** `restoring` until the saved session has been read (BE-2.3). */
@@ -12,8 +11,14 @@ type AuthState = {
   status: AuthStatus
   user: AuthUser | null
   error: string | null
+  /** 'saving' while pages upload before signing out; 'stuck' when they couldn't (BE-5.3). */
+  leaving: 'no' | 'saving' | 'stuck'
+  /** Set by the app: uploads and clears this browser's copy. False when something couldn't be uploaded. */
+  beforeSignOut: (() => Promise<boolean>) | null
   signInWithGoogle: () => Promise<void>
-  signOut: () => Promise<void>
+  /** `anyway` leaves pages that couldn't be uploaded in this browser, for this account's next sign-in. */
+  signOut: (options?: { anyway?: boolean }) => Promise<void>
+  staySignedIn: () => void
 }
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : 'Sign-in failed. Please try again.')
@@ -25,6 +30,8 @@ export function createAuthStore(provider: AuthProvider) {
     status: 'restoring',
     user: null,
     error: null,
+    leaving: 'no',
+    beforeSignOut: null,
     signInWithGoogle: async () => {
       if (get().status !== 'signed-out') return
       set({ status: 'signing-in', error: null })
@@ -35,14 +42,26 @@ export function createAuthStore(provider: AuthProvider) {
         set({ status: 'signed-out', user: null, error: messageOf(e) })
       }
     },
-    signOut: async () => {
+    signOut: async ({ anyway = false } = {}) => {
+      const { leaving, beforeSignOut } = get()
+      if (leaving === 'saving') return
+      if (beforeSignOut && !anyway) {
+        set({ leaving: 'saving' })
+        const uploaded = await beforeSignOut().catch(() => false)
+        if (!uploaded) {
+          // The session may have ended meanwhile, which has its own way out.
+          set({ leaving: get().status === 'signed-in' ? 'stuck' : 'no' })
+          return
+        }
+      }
       await provider.signOut()
-      set({ status: 'signed-out', user: null, error: null })
+      set({ status: 'signed-out', user: null, error: null, leaving: 'no' })
     },
+    staySignedIn: () => set({ leaving: 'no' }),
   }))
 
   const show = (user: AuthUser | null) => {
-    if (!user) store.setState({ status: 'signed-out', user: null })
+    if (!user) store.setState({ status: 'signed-out', user: null, leaving: 'no' })
     else if (store.getState().status !== 'signed-in' || !sameUser(store.getState().user, user)) {
       store.setState({ status: 'signed-in', user, error: null })
     }
@@ -69,9 +88,7 @@ export function createAuthStore(provider: AuthProvider) {
 
 export type AuthStore = ReturnType<typeof createAuthStore>
 
-const supabase = flags.authEnabled ? readSupabaseConfig(import.meta.env) : null
-
 /** True when sign-in is simulated. The build check keeps this out of deployed builds (BE-2.5). */
 export const isMockAuth = supabase === null
 
-export const useAuthStore = createAuthStore(supabase ? connectSupabaseProvider(supabase) : createMockGoogleProvider())
+export const useAuthStore = createAuthStore(supabase ? createSupabaseProvider({ auth: supabase.auth }) : createMockGoogleProvider())

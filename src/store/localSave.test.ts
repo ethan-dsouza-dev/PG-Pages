@@ -221,6 +221,80 @@ describe('local save: saving', () => {
   })
 })
 
+describe('local save: what sync needs', () => {
+  it('marks user edits with their time, but not the daily reset (BE-4.6)', async () => {
+    const stale = { ...page('a'), lastResetAt: '2026-12-01T10:00:00.000Z' }
+    const { local, repository } = start({ pages: [stored(stale, 0)], settings: { activePageId: 'a' } })
+    await local.ready
+    await settle(local)
+    expect(repository.saves.at(-1)?.pages).toHaveLength(1)
+    expect(repository.saves.at(-1)?.pages[0].editedAt).toBeUndefined()
+
+    usePGPageStore.getState().renamePage('Edited')
+    await settle(local)
+    expect(repository.saves.at(-1)?.pages[0].editedAt).toBe(NOW.toISOString())
+
+    // Changing the reset time moves lastResetAt too, but is the user's doing.
+    usePGPageStore.getState().setResetTime('09:30', NOW)
+    await settle(local)
+    expect(repository.saves.at(-1)?.pages[0].editedAt).toBe(NOW.toISOString())
+  })
+
+  it('hands back which copy a page came from (BE-4.7)', async () => {
+    const { local, repository } = start({ pages: [{ ...stored(page('a'), 0), lineage: 'copy-1' }], settings: { activePageId: 'a' } })
+    await local.ready
+    usePGPageStore.getState().renamePage('Edited')
+    await settle(local)
+    expect(repository.saves.at(-1)?.pages[0].lineage).toBe('copy-1')
+  })
+
+  it('tells an ad swap from this week’s automatic pick', async () => {
+    const { local, repository } = start({ pages: [stored(page('a'), 0)], settings: { activePageId: 'a' } })
+    await local.ready
+    await settle(local)
+    expect(repository.saves.at(-1)).toMatchObject({ wallChosen: false })
+    usePGPageStore.getState().changeGalleryAd(0)
+    await settle(local)
+    expect(repository.saves.at(-1)).toMatchObject({ wallChosen: true })
+  })
+
+  it('does not lose an edit made while saving, just before a changed page loads', async () => {
+    const { local, repository } = start({ pages: [stored(page('a'), 0)], settings: { activePageId: 'a' } })
+    await local.ready
+    await settle(local)
+    const save = repository.save
+    repository.save = async (change) => {
+      await save(change)
+      repository.save = save
+      usePGPageStore.getState().renamePage('Typed during the save')
+    }
+    usePGPageStore.getState().renamePage('First')
+    repository.emitExternalChange()
+    await settle(local)
+    await settle(local)
+    expect(usePGPageStore.getState().pages[0].name).toBe('Typed during the save')
+    expect(repository.stored().pages[0].page.name).toBe('Typed during the save')
+  })
+
+  it('does not lose an edit made while a changed page is loading', async () => {
+    const { local, repository } = start({ pages: [stored(page('a'), 0)], settings: { activePageId: 'a' } })
+    await local.ready
+    await settle(local)
+    const load = repository.load
+    repository.load = async () => {
+      const data = await load()
+      repository.load = load
+      usePGPageStore.getState().renamePage('Typed meanwhile')
+      return data
+    }
+    repository.emitExternalChange()
+    await settle(local)
+    await settle(local)
+    expect(usePGPageStore.getState().pages[0].name).toBe('Typed meanwhile')
+    expect(repository.stored().pages[0].page.name).toBe('Typed meanwhile')
+  })
+})
+
 describe('local save: other tabs (LS-7.2)', () => {
   it('picks up another tab’s save and keeps this tab’s shown page', async () => {
     const { local, repository } = start({

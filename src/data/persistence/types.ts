@@ -9,6 +9,16 @@ export type StoredPage = {
   order: number
   /** ISO instant of the last save of this page (LS-8.1). */
   updatedAt: string
+  /**
+   * ISO instant of the user's last edit; decides conflicts (BE-4.5). Left out of
+   * a save when only the daily reset changed the page, which keeps the stored one.
+   */
+  editedAt?: string
+  /**
+   * Which downloaded copy this page grew from. Hand back what `load` gave, so a
+   * save built on a copy that has since been replaced is noticed (BE-4.7).
+   */
+  lineage?: string
 }
 
 /** Per-browser settings (LS-1, LS-5). */
@@ -32,6 +42,8 @@ export type LoadedData = {
 export type SaveChange = {
   pages: StoredPage[]
   settings: Partial<Settings>
+  /** The user swapped an ad, so this wall is a choice to upload, not just this week's pick. */
+  wallChosen?: boolean
 }
 
 /**
@@ -43,6 +55,6 @@ export interface PageRepository {
   load(): Promise<LoadedData>
   /** Writes these pages and settings in one transaction (LS-4.3). */
   save(change: SaveChange): Promise<void>
-  /** Fires when another tab saved (LS-7.2). Returns an unsubscribe function. */
+  /** Fires when saved data changed other than by `save`: another tab (LS-7.2) or a download (BE-4). Returns an unsubscribe function. */
   onExternalChange(listener: () => void): () => void
 }
