@@ -21,6 +21,8 @@ export interface AuthProvider {
    */
   signInWithGoogle(): Promise<void>
   signOut(): Promise<void>
+  /** Deletes the signed-in account and everything it has online (BE-5.4). Rejects if it may still exist. */
+  deleteAccount(): Promise<void>
   /** Fires on sign-in, sign-out (also from another tab) and an ended session. Returns an unsubscribe function. */
   onChange(listener: (user: AuthUser | null) => void): () => void
 }

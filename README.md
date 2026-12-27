@@ -105,6 +105,11 @@ To apply migrations to a real project, development first:
    | `VITE_AUTH_ENABLED` | `true` | not set, or `true` to test sign-in |
    | `VITE_SUPABASE_URL` | production project | development project |
    | `VITE_SUPABASE_PUBLISHABLE_KEY` | production project | development project |
+   | `CRON_SECRET` | a long random value, marked Sensitive | not set |
+
+4. Apply new files in `supabase/migrations/` to the production project **before** merging code that uses them (see Database above).
+
+Vercel calls `/api/keep-alive` once a day, so Supabase doesn't pause the free project. It needs `CRON_SECRET`; make one with `openssl rand -hex 32` and never commit it. Check it under Settings → Cron Jobs → Run, then View Logs.
 
 A build stops with an explanation if it would go live without sign-in, ship the simulated sign-in, or include a key that isn't the publishable one.
 

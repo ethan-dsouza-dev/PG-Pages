@@ -78,6 +78,8 @@ export function createMockGoogleProvider({
       write(null)
       listeners.forEach((l) => l(null))
     },
+    // Nothing is online to delete.
+    deleteAccount: async () => {},
     onChange(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)

@@ -177,6 +177,17 @@ describe('with an online account', () => {
     vi.restoreAllMocks()
   })
 
+  it('a deleted account leaves nothing here, not even changes that never uploaded', async () => {
+    const { server, accounts, signIn, databases } = browser()
+    await signIn('ada')
+    server.offline = true
+    rename('Never uploaded')
+    await accounts.forget()
+    await signIn(null)
+    expect(await databases()).toEqual([])
+    expect(server.names()).not.toContain('Never uploaded')
+  })
+
   it('shows another device’s edit, and keeps an edit made here since', async () => {
     const server = createFakeServer()
     const { signIn, accounts } = browser(server)

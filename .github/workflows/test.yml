@@ -32,6 +32,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Runs every test file matching src/**/*.test.{ts,tsx} (see vite.config.ts).
+      # Runs every test file matching src/**/*.test.{ts,tsx} or tests/**/*.test.ts (see vite.config.ts).
       - name: Run tests
         run: npm test

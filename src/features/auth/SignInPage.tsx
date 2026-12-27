@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Panel } from '../../ui'
+import { Panel, TextLink } from '../../ui'
 import type { AuthStore } from './authStore'
 
 type SignInPageProps = {
@@ -39,6 +39,10 @@ export function SignInPage({ useStore, notice }: SignInPageProps) {
             {error}
           </p>
         )}
+
+        <TextLink size="meta" href="/privacy.html">
+          Privacy
+        </TextLink>
 
         {notice && <p className="text-caption">{notice}</p>}
       </Panel>

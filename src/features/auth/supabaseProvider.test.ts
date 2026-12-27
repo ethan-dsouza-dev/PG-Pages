@@ -21,7 +21,7 @@ function setup(overrides: Record<string, unknown> = {}) {
     }),
     ...overrides,
   }
-  const provider = createSupabaseProvider({ auth: auth as never, patienceMs: 5 })
+  const provider = createSupabaseProvider({ deleteUser: async () => {}, auth: auth as never, patienceMs: 5 })
   return { provider, auth, emit: (event: string, session: unknown = null) => emit(event, session) }
 }
 

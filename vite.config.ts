@@ -32,7 +32,7 @@ export default defineConfig({
   },
   test: {
     // Only this checkout's tests: .claude/worktrees holds other sessions' checkouts.
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.ts'],
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
   },

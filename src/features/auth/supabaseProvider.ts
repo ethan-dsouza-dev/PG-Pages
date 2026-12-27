@@ -16,6 +16,8 @@ type Auth = Pick<SupabaseClient['auth'], 'initialize' | 'getSession' | 'signInWi
 
 type Options = {
   auth: Auth
+  /** Asks the database to delete the signed-in account. Rejects if it didn't. */
+  deleteUser: () => Promise<void>
   storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
   patienceMs?: number
 }
@@ -49,7 +51,7 @@ function clearCallback() {
 const after = (ms: number) => new Promise<'late'>((resolve) => setTimeout(() => resolve('late'), ms))
 
 /** Google sign-in through Supabase Auth (BE-2). */
-export function createSupabaseProvider({ auth, storage = window.localStorage, patienceMs = PATIENCE_MS }: Options): AuthProvider {
+export function createSupabaseProvider({ auth, deleteUser, storage = window.localStorage, patienceMs = PATIENCE_MS }: Options): AuthProvider {
   const remember = (user: AuthUser) => {
     try {
       storage.setItem(LAST_USER_KEY, JSON.stringify(user))
@@ -124,6 +126,8 @@ export function createSupabaseProvider({ auth, storage = window.localStorage, pa
       // ...and make sure the tokens are gone from this browser either way.
       forget(SESSION_KEY)
     },
+
+    deleteAccount: deleteUser,
 
     onChange(listener) {
       const { data } = auth.onAuthStateChange((event, session) => {

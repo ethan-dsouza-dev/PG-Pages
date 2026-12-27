@@ -1,12 +1,12 @@
 import { usePageMeta } from '../../store/pgPageStore'
 import { TextLink } from '../../ui'
-import { SignOutLink } from '../auth'
+import { DeleteAccountLink, SignOutLink } from '../auth'
 import { SyncStatusLine } from '../local-save/SyncStatusLine'
 
 // PLACEHOLDER(04): the export links wait on user stories.
 const exportLinks = ['Export to Sheets', 'Export to Calendar', 'Export Additions to Calendar']
 
-/** The row under the banner: version and sign-out on the left, exports on the right. */
+/** The row under the banner: version, account and privacy on the left, exports on the right. */
 export function PageUtilities() {
   const { version } = usePageMeta()
 
@@ -20,6 +20,10 @@ export function PageUtilities() {
         </TextLink>
         <SignOutLink />
         <SyncStatusLine />
+        <DeleteAccountLink />
+        <TextLink size="meta" href="/privacy.html">
+          Privacy
+        </TextLink>
       </div>
       <nav aria-label="Page actions">
         <ul className="flex flex-wrap gap-x-6 gap-y-2">
