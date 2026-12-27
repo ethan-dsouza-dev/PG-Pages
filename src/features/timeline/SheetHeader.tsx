@@ -2,11 +2,9 @@ import { TZDate } from '@date-fns/tz'
 import { format } from 'date-fns'
 import { useState } from 'react'
 import { formatDayLabel } from '../../domain/timelineFormat'
-import type { Task } from '../../domain/types'
 import { usePGPageActions } from '../../store/pgPageStore'
 import { TextLink } from '../../ui'
 import { ConfirmDialog } from '../task-window/ConfirmDialog'
-import { AllDayPopover } from './AllDayPopover'
 
 type SheetHeaderProps = {
   day: Date
@@ -14,8 +12,6 @@ type SheetHeaderProps = {
   dayName: string
   isToday: boolean
   timeZone: string
-  /** That day's All Day and untimed tasks. */
-  untimedTasks: Task[]
   /** How many tasks are on the sheet, for Unsort Day. */
   sheetCount: number
   /** Tells screen readers what an action did. */
@@ -25,7 +21,7 @@ type SheetHeaderProps = {
 type DayAction = 'unsort' | 'reset' | 'check'
 
 /** The date, the day's name, and the view and day actions. Day actions apply to the day shown and ask first. */
-export function SheetHeader({ day, dayName, isToday, timeZone, untimedTasks, sheetCount, onAnnounce }: SheetHeaderProps) {
+export function SheetHeader({ day, dayName, isToday, timeZone, sheetCount, onAnnounce }: SheetHeaderProps) {
   const { checkAll, resetDay, unsortDay } = usePGPageActions()
   const [pending, setPending] = useState<DayAction | null>(null)
   const zoned = new TZDate(day, timeZone)
@@ -64,15 +60,10 @@ export function SheetHeader({ day, dayName, isToday, timeZone, untimedTasks, she
         <span className="text-title leading-none font-bold">{format(zoned, 'd')}</span>
       </p>
 
-      <div className="flex flex-1 flex-col gap-1 whitespace-nowrap">
-        <h2 id="timeline-date" className="text-section font-medium">
-          {dayName}
-          <span className="sr-only">, {dayLabel}</span>
-        </h2>
-        <div>
-          <AllDayPopover tasks={untimedTasks} dayName={dayName} dayLabel={dayLabel} />
-        </div>
-      </div>
+      <h2 id="timeline-date" className="flex-1 text-section font-medium whitespace-nowrap">
+        {dayName}
+        <span className="sr-only">, {dayLabel}</span>
+      </h2>
 
       {/* Column by column, as in the design: views and selection, then the actions that ask first. */}
       <div className="grid grid-flow-col grid-rows-3 justify-items-center gap-x-8 gap-y-1.5 whitespace-nowrap">

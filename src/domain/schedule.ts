@@ -1,13 +1,15 @@
+import { TZDate } from '@date-fns/tz'
+import { addDays } from 'date-fns'
 import { defaultFolderId, findFolder, folderOfKey, placeKey, representativeTask, taskDates, taskKey, tasksForKey } from './boardTasks'
 import { sheetTasks } from './daySheet'
 import { toLocalDate } from './localTime'
 import { compact, createInstance, moveTo, type SaveContext } from './taskSave'
-import { hourOnDay, isTimed } from './timeline'
+import { dayFrom, hourOnDay, isTimed } from './timeline'
 import type { CategoryId, PGPage, Task } from './types'
 
 /*
- * Dragging between the folders and the day sheet (LP-6.13), and Unsort Day
- * (LP-5.4), as pure page reducers.
+ * Dragging between the folders and the day sheet (LP-6.13), the Tomorrow Bin
+ * (LP-3.17), and Unsort Day (LP-5.4), as pure page reducers.
  */
 
 const HOUR_MS = 3_600_000
@@ -95,6 +97,39 @@ export function returnToFolder(page: PGPage, taskId: string, folderId: string): 
   if (!task || !findFolder(page.boards, folderId)) return page
   const off = { ...page, tasks: page.tasks.map((t) => (t === task ? { ...t, unscheduled: true } : t)) }
   return refile(off, taskKey(task), folderId)
+}
+
+/**
+ * LP-3.17: moves one occurrence to the day after its own, at the same wall-clock
+ * time and length. One that is off the schedule has no day to count from, so it
+ * goes on tomorrow without a time. A board chip means its representative.
+ */
+export function moveToNextDay(page: PGPage, source: DragSource, now: Date): PGPage {
+  const tz = page.timeZone
+  const series = tasksForKey(page.tasks, source.key)
+  const task = source.taskId
+    ? series.find((t) => t.id === source.taskId)
+    : representativeTask(series, toLocalDate(now.toISOString(), tz), tz)
+  if (!task) return page
+
+  const dayAfter = (iso: string) => addDays(new TZDate(iso, tz), 1).getTime()
+  let start: number
+  let end: number
+  if (task.unscheduled) {
+    start = dayFrom(now, 1, tz).getTime()
+    end = dayFrom(now, 2, tz).getTime()
+  } else {
+    start = dayAfter(task.start)
+    // Whole days run midnight to midnight, however long a clock change makes them.
+    end = isTimed(task) ? start + Date.parse(task.end) - Date.parse(task.start) : dayAfter(task.end)
+  }
+  const moved = compact({
+    ...task,
+    ...moveTo(task, new Date(start).toISOString(), new Date(end).toISOString()),
+    timing: task.unscheduled ? 'untimed' : task.timing,
+    unscheduled: undefined,
+  })
+  return { ...page, tasks: page.tasks.map((t) => (t === task ? moved : t)) }
 }
 
 /** LP-5.4 Unsort Day: takes everything on `day`'s sheet off the schedule. The tasks stay in their folders. */
