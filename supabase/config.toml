@@ -1,0 +1,6 @@
+# Settings for the local test database only. The real projects are set up in the
+# Supabase dashboard (specs/backend-functionality.md BE-6).
+project_id = "pg-pages"
+
+[db]
+major_version = 17

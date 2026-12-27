@@ -77,6 +77,20 @@ export default defineConfig([
 
 ```
 
+## Database
+
+The Supabase tables are in `supabase/migrations/`. Testing them needs Docker running, and uses a throwaway local database, never a real project:
+
+1. `npm run db:start` starts it (the first time downloads Supabase's Postgres image).
+2. `npm run test:db` checks that no user can reach another's data.
+3. `npm run db:reset` reapplies the migrations after you change them. `npm run db:stop` shuts it down.
+
+To apply migrations to a real project, development first:
+
+1. `npx supabase login`, once.
+2. `npx supabase link`, and pick the project.
+3. `npx supabase db push --dry-run --remote` to see what would run, then without `--dry-run` to run it.
+
 ## Deploying to Vercel
 
 `vercel.json` holds the build settings and security headers. The plan for accounts and sync is in [specs/backend-functionality.md](specs/backend-functionality.md).

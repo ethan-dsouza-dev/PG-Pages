@@ -9,7 +9,11 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:db": "npx --yes supabase@3.8.0 test db",
+    "db:start": "npx --yes supabase@3.8.0 db start",
+    "db:reset": "npx --yes supabase@3.8.0 db reset",
+    "db:stop": "npx --yes supabase@3.8.0 stop"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",

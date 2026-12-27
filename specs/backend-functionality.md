@@ -1,6 +1,6 @@
 # Backend: Accounts, Sync and Hosting
 
-**Status:** Phases 1 (hosting setup) and 2 (sign-in) are built. Phases 3 to 5 are not (§7).
+**Status:** Phases 1 (hosting setup), 2 (sign-in) and 3 (database) are built. Phases 4 and 5 are not (§7).
 **Source:** [PROJECT_BRIEF.md](PROJECT_BRIEF.md) §5 and §7 (Supabase, Google sign-in, last-write-wins sync), [landing-page-functionality.md](landing-page-functionality.md) LP-2.5 / LP-2.6, and [local-save-functionality.md](local-save-functionality.md) §7 and §8.
 **Scope:** Real sign-in, saving PG Pages to an account, syncing them between devices, and hosting all of it for free.
 
@@ -74,62 +74,18 @@ export interface AuthProvider {
 
 - **BE-3.1 One row per PG Page, stored whole as JSON.** This matches the Dexie row (LS-2.2) and replaces the brief's `events` table: the app's unit is now a `PGPage`, and splitting it into tables would mean maintaining two data models while they still change often.
 
-```sql
-create table public.pages (
-  user_id     uuid not null default auth.uid() references auth.users on delete cascade,
-  id          uuid not null,
-  page        jsonb not null,
-  sort_order  integer not null,
-  format      integer not null default 1,           -- shape of `page` (BE-3.5)
-  revision    bigint not null default 1,            -- set by trigger
-  edited_at   timestamptz not null,                 -- when the user made the change
-  updated_at  timestamptz not null default now(),   -- set by trigger
-  deleted_at  timestamptz,                          -- tombstone (LS-8.4)
-  primary key (user_id, id),
-  check (page ->> 'id' = id::text),
-  check (octet_length(page::text) <= 4000000)
-);
+The tables are defined in [the first migration](../supabase/migrations/20261227000000_pages_and_settings.sql):
 
-create table public.user_settings (
-  user_id      uuid primary key default auth.uid() references auth.users on delete cascade,
-  gallery_wall jsonb,                               -- per user (LP-8.2)
-  updated_at   timestamptz not null default now()
-);
+| Table | Row | Key columns |
+|---|---|---|
+| `pages` | One PG Page | `user_id` + `id` (key), `page` (the whole `PGPage`), `sort_order`, `format`, `revision`, `edited_at`, `updated_at`, `deleted_at` |
+| `user_settings` | One user | `user_id` (key), `gallery_wall`, `updated_at` |
 
-create function public.stamp_page() returns trigger
-language plpgsql set search_path = '' as $$
-begin
-  if tg_op = 'INSERT' then
-    if (select count(*) from public.pages where user_id = new.user_id) >= 50 then
-      raise exception 'page limit reached';
-    end if;
-    new.revision := 1;
-  else
-    new.revision := old.revision + 1;
-  end if;
-  new.updated_at := now();
-  new.edited_at := least(new.edited_at, now());     -- a fast clock can't win forever
-  return new;
-end $$;
+The database itself sets `user_id`, `revision` and `updated_at`, and turns a future `edited_at` into now. It allows 50 pages per user and 4 MB per page. Marking a page deleted clears its content.
 
-create trigger stamp_page before insert or update on public.pages
-  for each row execute function public.stamp_page();
-
-alter table public.pages enable row level security;
-alter table public.user_settings enable row level security;
-
-create policy "own pages" on public.pages for all to authenticated
-  using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
-create policy "own settings" on public.user_settings for all to authenticated
-  using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
-
-revoke all on public.pages, public.user_settings from anon, authenticated;
-grant select, insert, update on public.pages, public.user_settings to authenticated;
-```
-
-- **BE-3.2 Row Level Security is the access control.** The publishable key ships in the app and is not a secret. Tests must prove, with two users and a signed-out client, that nobody can read, insert or change another user's rows.
+- **BE-3.2 Row Level Security is the access control.** The publishable key ships in the app and is not a secret. Tests must prove, with two users and a signed-out client, that nobody can read, insert or change another user's rows. They are in `supabase/tests/database/` and run in CI. Column grants back the row rules up: the browser may only write the columns it needs, and may not delete or truncate.
 - **BE-3.3 What syncs.** Pages, their order, and the gallery wall. The shown page and day sheet hours stay per device (LS-1, LS-5.1).
-- **BE-3.4 Migrations** live in `supabase/migrations/` and are applied with the Supabase CLI, never by hand in the dashboard.
+- **BE-3.4 Migrations** live in `supabase/migrations/` and are applied with the Supabase CLI, never by hand in the dashboard. Each one goes to the development project first, then production.
 - **BE-3.5 Newer data, older app.** A tab left open may run an old build. If a row's `format` is higher than the app knows, the app leaves that page alone and asks the user to reload. It never writes over it.
 
 ---
