@@ -25,7 +25,7 @@ if (flags.authEnabled) {
       return { repository: store, online: { store, sync: createSync({ store, remote, onStatus, lockName: `${name}-sync` }) } }
     },
   })
-  useAuthStore.setState({ beforeSignOut: accounts.leave })
+  useAuthStore.setState({ beforeSignOut: accounts.leave, removeLocalCopy: accounts.forget })
 } else {
   startLocalSave({ repository: createDexieRepository() })
 }

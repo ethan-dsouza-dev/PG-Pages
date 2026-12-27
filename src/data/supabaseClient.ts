@@ -14,3 +14,9 @@ export const supabase: SupabaseClient | null = config
       auth: { flowType: 'pkce', storageKey: SESSION_KEY },
     })
   : null
+
+/** Deletes the signed-in account, and with it all its rows (BE-5.4). */
+export async function deleteAccount(client: SupabaseClient): Promise<void> {
+  const { error } = await client.rpc('delete_account').abortSignal(AbortSignal.timeout(30_000))
+  if (error) throw new Error(`${error.code}: ${error.message}`)
+}

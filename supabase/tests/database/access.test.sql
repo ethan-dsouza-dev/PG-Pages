@@ -2,7 +2,7 @@
 -- keeps for pages. Run with `npm run test:db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(44);
+select plan(51);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-0000-4000-8000-000000000000', 'ada@example.com'),
@@ -140,7 +140,17 @@ select lives_ok($$ update public.pages set sort_order = 5 where deleted_at is nu
 
 /* ---------- Deleting the account ---------- */
 select set_config('role', 'postgres', true);
-delete from auth.users where id = 'aaaaaaaa-0000-4000-8000-000000000000';
+select ok(not has_function_privilege('anon', 'public.delete_account()', 'execute'), 'a visitor cannot call delete_account');
+select ok(not has_function_privilege('authenticated', 'public.keep_alive()', 'execute'), 'only the daily job''s role can call keep_alive');
+select set_config('request.jwt.claims', '{}', true);
+select set_config('role', 'authenticated', true);
+select throws_ok($$ select public.delete_account() $$, '42501', 'not signed in', 'delete_account needs a user');
+select pg_temp.sign_in('aaaaaaaa-0000-4000-8000-000000000000');
+select throws_ok($$ delete from auth.users $$, '42501', null, 'a user cannot delete accounts directly');
+select lives_ok($$ select public.delete_account() $$, 'a user can delete their account');
+select lives_ok($$ select public.delete_account() $$, 'and again, in case the first answer was lost');
+select set_config('role', 'postgres', true);
+select is((select array_agg(email::text) from auth.users), array['bob@example.com'], 'only their account is gone');
 select is_empty(
   $$ select 1 from public.pages where user_id = 'aaaaaaaa-0000-4000-8000-000000000000' $$, 'deleting a user deletes their pages');
 select is_empty(

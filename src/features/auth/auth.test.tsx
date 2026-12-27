@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { AuthGate } from './AuthGate'
 import { createAuthStore } from './authStore'
 import { createMockGoogleProvider, MOCK_SESSION_KEY, MOCK_USER } from './mockGoogleProvider'
+import { DeleteAccountLink } from './DeleteAccountLink'
 import { SignOutLink } from './SignOutLink'
 import type { AuthProvider, AuthUser } from './types'
 
@@ -27,6 +28,7 @@ function Page({ store }: { store: ReturnType<typeof createAuthStore> }) {
     <div>
       <p>The PG Page</p>
       <SignOutLink enabled useStore={store} />
+      <DeleteAccountLink enabled useStore={store} />
     </div>
   )
 }
@@ -105,6 +107,47 @@ describe('signing out with pages to upload (BE-5.3)', () => {
   })
 })
 
+describe('deleting the account (BE-5.4)', () => {
+  async function ask(deleteOnline: () => Promise<void>) {
+    const storage = memoryStorage({ [MOCK_SESSION_KEY]: JSON.stringify(MOCK_USER) })
+    const store = createAuthStore({ ...createMockGoogleProvider({ storage }), deleteAccount: deleteOnline })
+    const removeLocalCopy = vi.fn(async () => {})
+    store.setState({ removeLocalCopy })
+    render(<AuthGate enabled useStore={store}><Page store={store} /></AuthGate>)
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete account' }))
+    return { removeLocalCopy }
+  }
+
+  it('does nothing until confirmed', async () => {
+    const deleteOnline = vi.fn(async () => {})
+    await ask(deleteOnline)
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(MOCK_USER.email)
+    expect(screen.getByRole('button', { name: 'Keep my account' })).toHaveFocus()
+    await userEvent.click(screen.getByRole('button', { name: 'Keep my account' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(deleteOnline).not.toHaveBeenCalled()
+  })
+
+  it('deletes online, then here, then signs out', async () => {
+    const { removeLocalCopy } = await ask(async () => {})
+    await userEvent.click(screen.getByRole('button', { name: 'Delete forever' }))
+    expect(await screen.findByRole('button', { name: 'Continue with Google' })).toBeInTheDocument()
+    expect(removeLocalCopy).toHaveBeenCalledOnce()
+  })
+
+  it('removes nothing here when it fails, and can be tried again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const deleteOnline = vi.fn(async () => {}).mockRejectedValueOnce(new Error('offline'))
+    const { removeLocalCopy } = await ask(deleteOnline)
+    await userEvent.click(screen.getByRole('button', { name: 'Delete forever' }))
+    expect(await screen.findByText("Your account couldn't be deleted")).toBeInTheDocument()
+    expect(removeLocalCopy).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('button', { name: 'Continue with Google' })).toBeInTheDocument()
+    vi.restoreAllMocks()
+  })
+})
+
 describe('createAuthStore', () => {
   /** A provider that leaves the page to sign in, like the real one. */
   function redirecting(restore: () => Promise<AuthUser | null>) {
@@ -113,7 +156,7 @@ describe('createAuthStore', () => {
       restoreSession: restore,
       signInWithGoogle: async () => {},
       signOut: async () => {},
-      onChange: (listener) => {
+      deleteAccount: async () => {}, onChange: (listener) => {
         emit = listener
         return () => {}
       },

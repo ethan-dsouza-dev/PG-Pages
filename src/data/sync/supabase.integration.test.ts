@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { createClient } from '@supabase/supabase-js'
 import { Dexie } from 'dexie'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { deleteAccount } from '../supabaseClient'
 import { createMockPage } from '../mock/pgPage'
 import { createDexieRepository } from '../persistence/dexieRepository'
 import { createSupabasePages } from './supabasePages'
@@ -133,5 +134,25 @@ describe.skipIf(!local || !key)('sync with a real database', () => {
     await laptop.edit(id, 'Must not reach Bob', ago(1))
     expect(await crossed.run()).toBe(false)
     expect((await bob.client.from('pages').select('id')).data).toEqual([])
+  })
+
+  it('deletes an account with its pages, twice without complaint, and nobody else’s (BE-5.4)', async () => {
+    const [cat, dan] = await Promise.all([account(), account()])
+    for (const person of [cat, dan]) {
+      const { edit, sync } = person.device()
+      await edit(crypto.randomUUID(), 'Mine', ago(1))
+      expect(await sync.run()).toBe(true)
+    }
+    await deleteAccount(cat.client)
+    await deleteAccount(cat.client)
+    expect((await cat.client.from('pages').select('id')).data).toEqual([])
+    expect((await cat.client.auth.getUser()).data.user).toBeNull()
+    expect((await dan.client.from('pages').select('id')).data).toHaveLength(1)
+  })
+
+  it('lets a signed-out caller keep the project awake, and nothing more (BE-6.3)', async () => {
+    const visitor = createClient(url!, key!, { auth: { persistSession: false, storageKey: 'visitor' } })
+    expect((await visitor.rpc('keep_alive')).error).toBeNull()
+    await expect(deleteAccount(visitor)).rejects.toThrow('42501')
   })
 })

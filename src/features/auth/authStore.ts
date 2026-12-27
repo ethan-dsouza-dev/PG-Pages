@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { supabase } from '../../data/supabaseClient'
+import { deleteAccount, supabase } from '../../data/supabaseClient'
 import { createMockGoogleProvider } from './mockGoogleProvider'
 import { createSupabaseProvider } from './supabaseProvider'
 import type { AuthProvider, AuthUser } from './types'
@@ -19,6 +19,10 @@ type AuthState = {
   /** `anyway` leaves pages that couldn't be uploaded in this browser, for this account's next sign-in. */
   signOut: (options?: { anyway?: boolean }) => Promise<void>
   staySignedIn: () => void
+  /** Set by the app: removes this browser's copy of the account's pages, uploaded or not. */
+  removeLocalCopy: (() => Promise<void>) | null
+  /** Deletes the account and all its pages, then signs out (BE-5.4). False, with nothing removed here, if that failed. */
+  deleteAccount: () => Promise<boolean>
 }
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : 'Sign-in failed. Please try again.')
@@ -58,6 +62,20 @@ export function createAuthStore(provider: AuthProvider) {
       set({ status: 'signed-out', user: null, error: null, leaving: 'no' })
     },
     staySignedIn: () => set({ leaving: 'no' }),
+    removeLocalCopy: null,
+    deleteAccount: async () => {
+      try {
+        await provider.deleteAccount()
+      } catch (e) {
+        console.error('[auth] Could not delete the account', e)
+        return false
+      }
+      // Online first: if that fails, the user still has everything.
+      await get().removeLocalCopy?.().catch((e) => console.error("[auth] Could not remove this browser's copy", e))
+      await provider.signOut()
+      set({ status: 'signed-out', user: null, error: null, leaving: 'no' })
+      return true
+    },
   }))
 
   const show = (user: AuthUser | null) => {
@@ -88,7 +106,10 @@ export function createAuthStore(provider: AuthProvider) {
 
 export type AuthStore = ReturnType<typeof createAuthStore>
 
+const createProvider = (client: typeof supabase) =>
+  client ? createSupabaseProvider({ auth: client.auth, deleteUser: () => deleteAccount(client) }) : createMockGoogleProvider()
+
 /** True when sign-in is simulated. The build check keeps this out of deployed builds (BE-2.5). */
 export const isMockAuth = supabase === null
 
-export const useAuthStore = createAuthStore(supabase ? createSupabaseProvider({ auth: supabase.auth }) : createMockGoogleProvider())
+export const useAuthStore = createAuthStore(createProvider(supabase))

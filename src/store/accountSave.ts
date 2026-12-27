@@ -137,11 +137,21 @@ export function startAccountSave({
     return false
   }
 
+  /** After the account was deleted: drops its pages from this browser, uploaded or not (BE-5.4). */
+  const forget = async (): Promise<void> => {
+    const account = current
+    if (!account) return
+    release(account)
+    useLocalSaveStore.setState({ status: 'loading' })
+    await account.online?.store.destroy()
+  }
+
   change(auth.getState().user?.id ?? null)
   const unsubscribe = auth.subscribe((state) => change(state.user?.id ?? null))
 
   return {
     leave,
+    forget,
     settled: async () => {
       await queue
       await current?.begun

@@ -1,6 +1,6 @@
 # Backend: Accounts, Sync and Hosting
 
-**Status:** Phases 1 (hosting setup), 2 (sign-in), 3 (database) and 4 (sync) are built. Phase 5 is not (§7).
+**Status:** All five phases are built (§7).
 **Source:** [PROJECT_BRIEF.md](PROJECT_BRIEF.md) §5 and §7 (Supabase, Google sign-in, last-write-wins sync), [landing-page-functionality.md](landing-page-functionality.md) LP-2.5 / LP-2.6, and [local-save-functionality.md](local-save-functionality.md) §7 and §8.
 **Scope:** Real sign-in, saving PG Pages to an account, syncing them between devices, and hosting all of it for free.
 
@@ -117,7 +117,7 @@ This changes LS-7.1 ("one store per browser"), which would upload one person's p
 - **BE-5.3 Sign-out.** The app uploads what is waiting, and once Supabase has confirmed every page, deletes that account's local database and signs out.
   - Pages that haven't uploaded are **never** deleted. If the upload fails (offline, Supabase down), the app says so and offers **Stay signed in** or **Sign out anyway**. Signing out anyway leaves the pages in that account's local database, not shown to anyone else using the app. They upload the next time that account signs in on this browser.
   - If Supabase ends the session itself, local pages are kept in the same way.
-- **BE-5.4 Delete account.** A database function deletes the caller's own `auth.users` row; pages and settings go with it (`on delete cascade`). The user confirms first. This is needed before opening sign-up to the public.
+- **BE-5.4 Delete account.** A database function deletes the caller's own `auth.users` row; pages and settings go with it (`on delete cascade`). The user confirms first. The online copy goes first, then this browser's copy; if the first step fails, nothing is removed. Copies in other browsers stay until that site data is cleared, and the privacy notice says so. This is needed before opening sign-up to the public.
 
 ---
 
@@ -141,7 +141,7 @@ Limits checked 2026-12-25.
 | Google client secret | Supabase dashboard only | **Yes** |
 
   Use the new `sb_publishable_…` key. Supabase is retiring the older `anon` key in early 2027. The repository is public, so no secret may ever be committed.
-- **BE-6.3 Keep-alive.** Supabase pauses free projects after about a week of low activity. A daily Vercel cron calls `/api/keep-alive`, which checks `CRON_SECRET` and makes a few small database requests. Supabase says "a few" requests a day is *typically* enough, so this is likely but not guaranteed to work. A paused project can be restored from the dashboard for up to a year.
+- **BE-6.3 Keep-alive.** Supabase pauses free projects after about a week of low activity. A daily Vercel cron calls `/api/keep-alive`, which checks `CRON_SECRET` and makes three small requests to a database function that returns only the time. Vercel runs cron jobs for production only, so the development project can still pause. Supabase says "a few" requests a day is *typically* enough, so this is likely but not guaranteed to work. A paused project can be restored from the dashboard for up to a year.
 - **BE-6.4 Backups.** The free plan has none. Export the database before every migration, and keep exports out of the public repository.
 - **BE-6.5 Security headers.** `vercel.json` sets a Content Security Policy that allows scripts only from the app and connections only to the app and `*.supabase.co`. `npm run preview` sends the same headers. Session tokens live in browser storage, so blocking injected scripts matters.
 
@@ -149,7 +149,7 @@ Limits checked 2026-12-25.
 
 - **Ads and Vercel's terms.** Hobby is for "personal or non-commercial use" ([terms](https://vercel.com/legal/terms), §4). The gallery shows only placeholder ads for now. **Move to a paid Vercel plan before the first paid ad goes live.**
 - **AI training clause.** The same terms (§3) say Hobby content may be used for AI training. Page data goes straight to Supabase and never through Vercel; keep it that way, especially for wellness answers (GP-1.5).
-- **Encryption (LP-11.1)** means HTTPS plus encryption at rest, as LS-2.6 decided. The project owner can still read pages in the Supabase dashboard; a privacy notice should say so.
+- **Encryption (LP-11.1)** means HTTPS plus encryption at rest, as LS-2.6 decided. The project owner can still read pages in the Supabase dashboard; the privacy notice (`public/privacy.html`) says so. It is a plain page, so it opens without signing in. Update it whenever what is stored, or where, changes.
 
 ---
 
