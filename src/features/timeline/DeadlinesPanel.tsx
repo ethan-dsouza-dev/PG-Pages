@@ -27,12 +27,12 @@ export function DeadlinesPanel({ tasks, now, window, onOpenPhase, onRequestDelet
       aria-labelledby="deadlines-title"
       data-task-region
       tabIndex={-1}
-      className="border-3 border-border-strong bg-surface-deadlines px-5 pt-3 pb-6 outline-none"
+      className="border-3 border-border-strong bg-surface-task-box px-5 pt-3 pb-6 outline-none"
     >
       <div className={COLUMNS}>
         <h3
           id="deadlines-title"
-          className="row-span-2 w-44 rounded-chip bg-deadlines-title py-1 text-center text-label font-medium text-text-on-accent"
+          className="col-span-3 w-44 rounded-chip @2xl:col-span-1 @2xl:row-span-2 bg-task-box-title py-1 text-center font-banner text-label text-text-on-accent"
         >
           Deadlines
         </h3>

@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from 'react'
 
-/* Keyboard and focus helpers for tasks on the day sheet and under Deadlines. */
+/* Keyboard and focus helpers for tasks on the day sheet and in the Special Tasks tab. */
 
 /** Shift+F10 and the context-menu key open the menu from the keyboard. */
 function isContextMenuKey(event: { key: string; shiftKey: boolean }): boolean {
@@ -38,7 +38,7 @@ export function taskKeys(action: () => void) {
   }
 }
 
-/** Moves focus to the region (sheet or Deadlines) that contains `el`, before `el` unmounts. */
+/** Moves focus to the region (the sheet, a task box, or Deadlines) that contains `el`, before `el` unmounts. */
 export function focusTaskRegion(el: Element | null): void {
   el?.closest<HTMLElement>('[data-task-region]')?.focus()
 }
