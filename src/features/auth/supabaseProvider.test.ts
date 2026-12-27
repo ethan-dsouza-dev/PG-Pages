@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createSupabaseProvider, LAST_USER_KEY, SESSION_KEY } from './supabaseProvider'
+import { SESSION_KEY } from '../../data/supabaseClient'
+import { createSupabaseProvider, LAST_USER_KEY } from './supabaseProvider'
 
 const USER = { id: 'u1', email: 'ada@example.com', user_metadata: { full_name: 'Ada Example' } }
 const ADA = { id: 'u1', name: 'Ada Example', email: 'ada@example.com' }

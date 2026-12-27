@@ -74,6 +74,37 @@ describe('AuthGate', () => {
   })
 })
 
+describe('signing out with pages to upload (BE-5.3)', () => {
+  async function signedIn(beforeSignOut: () => Promise<boolean>) {
+    const { store, storage } = setup({ storage: memoryStorage({ [MOCK_SESSION_KEY]: JSON.stringify(MOCK_USER) }) })
+    store.setState({ beforeSignOut })
+    render(<AuthGate enabled useStore={store}><Page store={store} /></AuthGate>)
+    await userEvent.click(await screen.findByRole('button', { name: /sign out/i }))
+    return { storage }
+  }
+
+  it('signs out once everything is uploaded', async () => {
+    await signedIn(async () => true)
+    expect(await screen.findByRole('button', { name: 'Continue with Google' })).toBeInTheDocument()
+  })
+
+  it('offers to stay when it could not upload', async () => {
+    const { storage } = await signedIn(() => Promise.reject(new Error('boom')))
+    await userEvent.click(await screen.findByRole('button', { name: 'Stay signed in' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(screen.getByText('The PG Page')).toBeInTheDocument()
+    expect(storage.data.has(MOCK_SESSION_KEY)).toBe(true)
+  })
+
+  it('or to sign out anyway, without trying again', async () => {
+    const before = vi.fn(async () => false)
+    await signedIn(before)
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign out anyway' }))
+    expect(await screen.findByRole('button', { name: 'Continue with Google' })).toBeInTheDocument()
+    expect(before).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('createAuthStore', () => {
   /** A provider that leaves the page to sign in, like the real one. */
   function redirecting(restore: () => Promise<AuthUser | null>) {

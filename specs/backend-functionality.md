@@ -1,6 +1,6 @@
 # Backend: Accounts, Sync and Hosting
 
-**Status:** Phases 1 (hosting setup), 2 (sign-in) and 3 (database) are built. Phases 4 and 5 are not (§7).
+**Status:** Phases 1 (hosting setup), 2 (sign-in), 3 (database) and 4 (sync) are built. Phase 5 is not (§7).
 **Source:** [PROJECT_BRIEF.md](PROJECT_BRIEF.md) §5 and §7 (Supabase, Google sign-in, last-write-wins sync), [landing-page-functionality.md](landing-page-functionality.md) LP-2.5 / LP-2.6, and [local-save-functionality.md](local-save-functionality.md) §7 and §8.
 **Scope:** Real sign-in, saving PG Pages to an account, syncing them between devices, and hosting all of it for free.
 
@@ -96,13 +96,13 @@ A `SyncingRepository` wraps the Dexie repository behind the existing `PageReposi
 
 - **BE-4.1 Uploading.** Local save is unchanged (500 ms). Changed pages are marked waiting in Dexie and uploaded after **5 s** without changes, when the tab is hidden, and when the network returns. The longer wait matters because pages are big: the demo page is about **240 KB** of JSON (803 stored task occurrences).
   - Browsers cap requests that outlive a closing tab at 64 KB, so an upload on close can't be relied on. The waiting mark survives in Dexie and the upload happens at next open.
-- **BE-4.2 Downloading.** On start, on tab focus, and when the network returns: fetch only `id, revision, deleted_at` for every page, then the full content of those that changed. No live connection in the first version.
+- **BE-4.2 Downloading.** On start, on tab focus, when the network returns, and every minute while the tab is visible (which also retries a failed upload): fetch only `id, revision, deleted_at` for every page, then the full content of those that changed. No live connection in the first version.
 - **BE-4.3 First load on a new device.** With no local pages, the app waits for the first download before showing anything. The demo page is created only when the account is confirmed to have no pages. If the download fails, it shows "Couldn't load your pages" with Retry, not the demo.
 - **BE-4.4 Detecting conflicts.** Each local row remembers the `revision` it is based on. An upload updates the row only `where revision = <that revision>`. No row updated means another device saved first.
-- **BE-4.5 Resolving conflicts.** The later `edited_at` wins for the whole page (brief §7). The losing copy is kept in a local Dexie table for 30 days, so nothing is silently destroyed.
+- **BE-4.5 Resolving conflicts.** The later `edited_at` wins for the whole page (brief §7). The losing copy is kept in a local Dexie table for 30 days, so nothing is silently destroyed. There is no screen for these copies yet, and signing out removes them with the rest of the account's local data.
 - **BE-4.6 The daily reset never wins a conflict.** Opening a laptop in the morning runs the reset on yesterday's copy (LS-3.5). By time alone, that automatic change would be "later" than edits made on a phone last night and erase them. So local save marks changes made only by the reset as automatic. On conflict the server's page is taken and the reset is run again on it.
 - **BE-4.7 Loaded revision travels with the page.** Local save must hand back the revision each page was *loaded* at. Otherwise a download landing in Dexie just before a pending save would be overwritten by a page built on the older copy, while looking up to date. This needs a small change to `StoredPage` and to the snapshot in `src/store/localSave.ts`.
-- **BE-4.8 Status.** A quiet line shows "Saved", "Saving…" or "Offline, will sync later".
+- **BE-4.8 Status.** A quiet line shows "Saved", "Saving…" or "Offline, will sync later". Two rarer ones: "Couldn't sync, will try again" when the server refuses a change, and "Reload to get the latest version" when a newer app saved a page (BE-3.5).
 
 **Known limit:** two devices editing the *same page* while one is offline keep only one side. Items already have ids, so merging item by item can come later without changing the database.
 

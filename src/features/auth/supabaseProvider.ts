@@ -1,9 +1,7 @@
-import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
-import type { SupabaseConfig } from '../../config/supabase'
+import type { SupabaseClient, User } from '@supabase/supabase-js'
+import { SESSION_KEY } from '../../data/supabaseClient'
 import type { AuthProvider, AuthUser } from './types'
 
-/** Where the Supabase client keeps its session tokens. */
-export const SESSION_KEY = 'pg-page.session'
 /** Who was last signed in, so the app opens while Supabase can't be reached (BE-2.4). */
 export const LAST_USER_KEY = 'pg-page.last-user'
 /** The client retries for up to 30 s when offline; nobody should wait that long to see their page. */
@@ -140,12 +138,4 @@ export function createSupabaseProvider({ auth, storage = window.localStorage, pa
       return () => data.subscription.unsubscribe()
     },
   }
-}
-
-export function connectSupabaseProvider({ url, publishableKey }: SupabaseConfig): AuthProvider {
-  const client = createClient(url, publishableKey, {
-    // The library's default is the implicit flow, which puts tokens in the address (BE-2.1).
-    auth: { flowType: 'pkce', storageKey: SESSION_KEY },
-  })
-  return createSupabaseProvider({ auth: client.auth })
 }

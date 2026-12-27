@@ -1,6 +1,7 @@
 import { usePageMeta } from '../../store/pgPageStore'
 import { TextLink } from '../../ui'
 import { SignOutLink } from '../auth'
+import { SyncStatusLine } from '../local-save/SyncStatusLine'
 
 // PLACEHOLDER(04): the export links wait on user stories.
 const exportLinks = ['Export to Sheets', 'Export to Calendar', 'Export Additions to Calendar']
@@ -18,6 +19,7 @@ export function PageUtilities() {
           visit other versions
         </TextLink>
         <SignOutLink />
+        <SyncStatusLine />
       </div>
       <nav aria-label="Page actions">
         <ul className="flex flex-wrap gap-x-6 gap-y-2">

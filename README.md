@@ -83,7 +83,8 @@ The Supabase tables are in `supabase/migrations/`. Testing them needs Docker run
 
 1. `npm run db:start` starts it (the first time downloads Supabase's Postgres image).
 2. `npm run test:db` checks that no user can reach another's data.
-3. `npm run db:reset` reapplies the migrations after you change them. `npm run db:stop` shuts it down.
+3. `npm run sync:start`, then `npm run test:sync`, tests sync with local sign-in too. It leaves test accounts behind, so run `npm run db:reset` before `test:db` again.
+4. `npm run db:reset` reapplies the migrations after you change them. `npm run db:stop` shuts it down.
 
 To apply migrations to a real project, development first:
 

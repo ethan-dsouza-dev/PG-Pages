@@ -14,7 +14,9 @@ import { usePGPageStore } from './pgPageStore'
 
 export type LocalSaveState = {
   /** 'loading' until saved data is in the page store (LS-3.1). */
-  status: 'loading' | 'ready'
+  status: 'loading' | 'ready' | 'download-failed'
+  /** Tries the download again, while `status` is 'download-failed' (BE-4.3). */
+  retry: (() => void) | null
   /** The last save failed (LS-6.1). Clears after a save succeeds. */
   saveFailed: boolean
   /** Storage could not be read at all; changes stay in memory (LS-6.2). */
@@ -23,6 +25,7 @@ export type LocalSaveState = {
 
 export const useLocalSaveStore = create<LocalSaveState>()(() => ({
   status: 'loading',
+  retry: null,
   saveFailed: false,
   unavailable: false,
 }))
@@ -69,6 +72,8 @@ type LocalSaveOptions = {
 /** What was last written, so only changes are saved (LS-4.2). */
 type Snapshot = {
   pages: Map<string, PGPage>
+  /** Which stored copy each page came from, to hand back on save (BE-4.7). */
+  lineage: Map<string, string | undefined>
   activePageId?: string
   dayHours?: HourRange
   wallKey?: string
@@ -96,7 +101,13 @@ export function startLocalSave({
   requestPersist = requestPersistentStorage,
   target = window,
 }: LocalSaveOptions): LocalSave {
-  let saved: Snapshot = { pages: new Map() }
+  let saved: Snapshot = { pages: new Map(), lineage: new Map() }
+  /** When the user last edited each page, for pages with edits not saved yet (BE-4.5). */
+  const edited = new Map<string, string>()
+  /** The user swapped an ad since the last save. */
+  let wallChosen = false
+  /** True while saved data is being put in the store, which is not an edit. */
+  let applying = false
   /** The week the wall on screen was picked for; swaps keep it (LS-5.2). */
   let wallWeek = rotationWeek(now())
   let timer: ReturnType<typeof setTimeout> | null = null
@@ -107,10 +118,13 @@ export function startLocalSave({
 
   /** What differs from the last save, and the snapshot to keep once it is written. */
   const pending = (): { change: SaveChange; next: Snapshot } => {
+    const { lineage } = saved
     const s = store.getState()
     const updatedAt = now().toISOString()
     const pages: StoredPage[] = s.pages.flatMap((page, order) =>
-      saved.pages.get(page.id) === page ? [] : [{ id: page.id, page, order, updatedAt }],
+      saved.pages.get(page.id) === page
+        ? []
+        : [{ id: page.id, page, order, updatedAt, editedAt: edited.get(page.id), lineage: lineage.get(page.id) }],
     )
     const settings: Partial<Settings> = {}
     if (s.activePageId !== saved.activePageId) settings.activePageId = s.activePageId
@@ -118,13 +132,30 @@ export function startLocalSave({
     const wall = saveWall(s.galleryAds, wallWeek)
     if (wallKey(wall) !== saved.wallKey) settings.galleryWall = wall
     return {
-      change: { pages, settings },
+      change: { pages, settings, wallChosen },
       next: {
         pages: new Map(s.pages.map((p) => [p.id, p])),
+        lineage,
         activePageId: s.activePageId,
         dayHours: s.dayHours,
         wallKey: wallKey(wall),
       },
+    }
+  }
+
+  /**
+   * Notes which pages the user edited, as opposed to the daily reset. The reset
+   * is the only change that moves `lastResetAt` and leaves the reset time alone.
+   */
+  const noteEdits = (s: { pages: PGPage[]; galleryAds: unknown }, prev: { pages: PGPage[]; galleryAds: unknown }) => {
+    if (s.galleryAds !== prev.galleryAds) wallChosen = true
+    if (s.pages === prev.pages) return
+    const before = new Map(prev.pages.map((p) => [p.id, p]))
+    for (const page of s.pages) {
+      const old = before.get(page.id)
+      if (old === page) continue
+      const onlyReset = old && old.lastResetAt !== page.lastResetAt && old.resetTime === page.resetTime
+      if (!onlyReset) edited.set(page.id, now().toISOString())
     }
   }
 
@@ -137,8 +168,11 @@ export function startLocalSave({
       const { change, next } = pending()
       if (isEmpty(change)) return
       try {
+        wallChosen = false
         await repository.save(change)
         saved = next
+        // Unless it was edited again while saving.
+        for (const page of change.pages) if (edited.get(page.id) === page.editedAt) edited.delete(page.id)
         if (status.getState().saveFailed) status.setState({ saveFailed: false })
         if (!persistRequested) {
           persistRequested = true
@@ -146,6 +180,7 @@ export function startLocalSave({
         }
       } catch (error) {
         // LS-6.1: keep working in memory; the snapshot is unchanged, so the next save retries all of it.
+        wallChosen ||= change.wallChosen ?? false
         console.error("[local save] Changes couldn't be saved", error)
         status.setState({ saveFailed: true })
       }
@@ -175,14 +210,17 @@ export function startLocalSave({
     const sameWall = s.galleryAds.length === galleryAds.length && s.galleryAds.every((ad, i) => ad.id === galleryAds[i].id)
     wallWeek = week
 
+    applying = true
     store.setState({
       pages,
       activePageId,
       dayHours: data.settings.dayHours ?? s.dayHours,
       ...(sameWall ? {} : { galleryAds }),
     })
+    applying = false
     saved = {
       pages: new Map(data.pages.map((p) => [p.id, p.page])),
+      lineage: new Map(data.pages.map((p) => [p.id, p.lineage])),
       // Another tab's shown page is not ours to overwrite back (LS-7.2), so it counts as saved.
       activePageId: keepActiveId !== undefined ? activePageId : data.settings.activePageId,
       dayHours: data.settings.dayHours,
@@ -197,12 +235,21 @@ export function startLocalSave({
   }
 
   const reloadFromOtherTab = async () => {
-    if (stopped) return
-    // Our own waiting changes go first; the other tab's land on top of them.
-    await flush()
     try {
-      const data = await repository.load()
-      if (!stopped && data.pages.length) apply(data, store.getState().activePageId)
+      let data: LoadedData
+      do {
+        if (stopped) return
+        // Our own waiting changes go first; the others land on top of them.
+        await flush()
+        // Changes that can't be saved exist only on screen; don't replace them.
+        if (status.getState().saveFailed) return
+        data = await repository.load()
+        // Edited while saving or loading? Save that first, or it would be lost.
+      } while (!isEmpty(pending().change))
+      if (stopped || !data.pages.length) return
+      apply(data, store.getState().activePageId)
+      // A page from another device may not have had today's reset yet (BE-4.6).
+      store.getState().runDailyResetIfDue(now())
     } catch (error) {
       console.error('[local save] Could not reload changes from another tab', error)
     }
@@ -228,10 +275,14 @@ export function startLocalSave({
 
     const isFirstVisit = data.pages.length === 0
     apply(isFirstVisit ? firstVisit(data.settings) : data)
-    if (isFirstVisit) saved = { ...saved, pages: new Map() }
+    if (isFirstVisit) {
+      saved = { ...saved, pages: new Map() }
+      edited.set(store.getState().activePageId, now().toISOString())
+    }
 
     cleanups.push(
       store.subscribe((s, prev) => {
+        if (!applying) noteEdits(s, prev)
         if (
           s.pages !== prev.pages ||
           s.activePageId !== prev.activePageId ||
